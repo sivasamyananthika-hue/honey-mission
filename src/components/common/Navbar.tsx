@@ -135,8 +135,22 @@ export const Navbar: React.FC = () => {
                             {n.type === 'success' ? '🟢' : n.type === 'danger' ? '🔴' : '🟡'}
                           </span>
                           <div className="flex-1">
-                            <p className="font-medium leading-relaxed">{n.message}</p>
-                            <span className="text-[10px] opacity-75 mt-1 block">{n.timestamp}</span>
+                            <p className="font-medium leading-relaxed">
+                              {n.id === 'notif-1'
+                                ? t.notifHarvestTransferred
+                                : n.id === 'notif-2'
+                                ? t.notifBoxRequestReview
+                                : n.id === 'notif-3'
+                                ? t.notifHiveNeedsAttention
+                                : n.message}
+                            </p>
+                            <span className="text-[10px] opacity-75 mt-1 block">
+                              {n.timestamp.startsWith('Today')
+                                ? n.timestamp.replace('Today', t.today)
+                                : n.timestamp === 'Yesterday'
+                                ? t.yesterday
+                                : n.timestamp}
+                            </span>
                           </div>
                         </div>
                       ))}

@@ -376,6 +376,12 @@ export interface TranslationStrings {
   boxTypeStandard: string;
   boxTypeNewton: string;
   boxTypeDammer: string;
+  notifHiveNeedsAttention: string;
+  yesterday: string;
+  locationFarmAPollachi: string;
+  locationFarmBThondamuthur: string;
+  locationFarmA: string;
+  locationFarmB: string;
 }
 
 export const EN: TranslationStrings = {
@@ -738,6 +744,12 @@ export const EN: TranslationStrings = {
   boxTypeStandard: "Standard Bee Box (Langstroth 10-frame)",
   boxTypeNewton: "Newton Hive (7-frame ISI Type A)",
   boxTypeDammer: "Dammer Stingless Bee Box (Mini Colony)",
+  notifHiveNeedsAttention: "Hive H007 needs attention: Temperature 35.8°C with minor wax moth traces.",
+  yesterday: "Yesterday",
+  locationFarmAPollachi: "Farm A, Pollachi Road, Coimbatore",
+  locationFarmBThondamuthur: "Farm B, Thondamuthur, Coimbatore",
+  locationFarmA: "Farm A",
+  locationFarmB: "Farm B",
 };
 
 export const TA: TranslationStrings = {
@@ -776,9 +788,9 @@ export const TA: TranslationStrings = {
   resetData: "தரவை மீட்டமை",
   profile: "சுயவிவரம்",
   signInPrompt: "தளத்தைப் பயன்படுத்த உங்கள் பிரிவைத் தேர்ந்தெடுக்கவும்",
-  roleBeekeeper: "தேன் வளர்ப்பாளர்",
+  roleBeekeeper: "தேனீ வளர்ப்பாளர்",
   roleBeekeeperDesc: "உங்கள் பெட்டிகளை நிர்வகிக்கவும், பேட்ச்களை உருவாக்கவும், சென்சார் எடையை கண்காணிக்கவும்",
-  btnSignInBeekeeper: "தேன் வளர்ப்பாளராக உள்நுழைக",
+  btnSignInBeekeeper: "தேனீ வளர்ப்பாளராக உள்நுழைக",
   roleDistributor: "விநியோகஸ்தர் (Distributor)",
   roleDistributorDesc: "பல தேன் வளர்ப்பாளர்களிடமிருந்து தேனைச் சேகரித்து விநியோக பேட்ச்களை உருவாக்குங்கள்",
   btnSignInDistributor: "விநியோகஸ்தராக உள்நுழைக",
@@ -877,7 +889,7 @@ export const TA: TranslationStrings = {
   totalHoneyReceived: "பெறப்பட்ட மொத்த தேன்",
   activeSupplies: "செயலில் உள்ள விநியோகங்கள்",
   distributorBatches: "விநியோக பேட்ச்கள்",
-  beekeepersSupplying: "வழங்கும் வளர்ப்பாளர்கள்",
+  beekeepersSupplying: "தேன் வழங்கும் தேனீ வளர்ப்பாளர்கள்",
   recentSupplies: "சமீபத்திய விநியோகங்கள்",
   selectSuppliesPrompt: "பேட்சில் சேர்க்க வேண்டிய விநியோகங்களை தேர்ந்தெடுக்கவும்:",
   totalSelectedHoney: "தேர்ந்தெடுக்கப்பட்ட மொத்த தேன்",
@@ -893,7 +905,7 @@ export const TA: TranslationStrings = {
   distributorHub: "சேகரிப்பு மையம்",
   distributorNotes: "இடக்குறிப்புகள் / லேப் விவரங்கள்",
   destinationHub: "சேரும் மையம் / ஆய்வகம்",
-  sourceBeekeeper: "மூல வளர்ப்பாளர்",
+  sourceBeekeeper: "மூல தேனீ வளர்ப்பாளர்",
   sourceBatch: "மூல கூண்டு பேட்ச்",
   sourceHives: "மூல பெட்டிகள்",
   selectAll: "அனைத்தையும் தேர்ந்தெடு",
@@ -903,23 +915,23 @@ export const TA: TranslationStrings = {
   traceability: "அனுசுவடு (Traceability)",
   sourceTraceability: "மூலத் தடம்",
   traceChainTitle: "முழுமையான விநியோகத் தொடர் தடம்",
-  traceabilityHierarchy: "வளர்ப்பாளர் → கூண்டு பேட்ச் → பெட்டிகள் → சென்சார் → அறுவடை → விநியோகப் பதிவு → விநியோக பேட்ச்",
-  traceStepBeekeeper: "1. கிராமப்புற வளர்ப்பாளர்",
-  traceStepBeekeeperHiveBatch: "2. கூண்டு பேட்ச்",
+  traceabilityHierarchy: "தேனீ வளர்ப்பாளர் → கூண்டு பேட்ச் → பெட்டிகள் → சென்சார் → அறுவடை → விநியோகப் பதிவு → விநியோக பேட்ச்",
+  traceStepBeekeeper: "1. கிராமப்புற தேனீ வளர்ப்பாளர்",
+  traceStepBeekeeperHiveBatch: "2. தேனீ வளர்ப்பாளர் பெட்டி பேட்ச்",
   traceStepIndividualHives: "3. தனித்தனி தேனீ பெட்டிகள்",
   traceStepSensorData: "4. சென்சார் தொலைத்தொடர்பு",
   traceStepHoneyHarvest: "5. தேன் அறுவடைப் பதிவு",
-  traceStepSupplyRecord: "6. வளர்ப்பாளர் விநியோகப் பதிவு",
+  traceStepSupplyRecord: "6. தேனீ வளர்ப்பாளர் விநியோகப் பதிவு",
   traceStepDistributor: "7. மண்டல விநியோகஸ்தர்",
   traceStepDistributorBatch: "8. விநியோக பேட்ச்",
   kvicPortal: "KVIC நிர்வாக போர்டல்",
   kvicOfficer: "KVIC மாவட்ட நிர்வாகம்",
   officerDistrict: "தமிழ்நாடு பிரிவு",
-  registeredBeekeepers: "பதிவுசெய்த வளர்ப்பாளர்கள்",
+  registeredBeekeepers: "பதிவுசெய்த தேனீ வளர்ப்பாளர்கள்",
   totalHivesMonitored: "மொத்த தேனீ பெட்டிகள்",
   honeyProductionTonnes: "தேன் உற்பத்தி",
   pendingBoxRequests: "நிலுவையில் உள்ள பெட்டி கோரிக்கைகள்",
-  beekeepersDirectory: "வளர்ப்பாளர்கள் பட்டியல்",
+  beekeepersDirectory: "தேனீ வளர்ப்பாளர்கள் பட்டியல்",
   beeBoxApprovals: "பெட்டி அனுமதி வரிசை",
   batchQualityMonitoring: "பேட்ச் தர கண்காணிப்பு",
   traceabilityLedger: "நம்பகத்தன்மை லெட்ஜர்",
@@ -962,7 +974,7 @@ export const TA: TranslationStrings = {
   nationalHoneyMission: "தேசிய தேனீ வளர்ப்பு மற்றும் ஹனி மிஷன்",
   userGuideTitle: "ஹனி மிஷன் - வழிகாட்டி",
   userGuideIntro: "கிராமப்புற தேனீ வளர்ப்பாளர்களுக்கு டிஜிட்டல் கண்காணிப்பை வழங்கும் காதி மற்றும் கிராமத் தொழில்கள் ஆணையத்தின் (KVIC) ஹனி மிஷனுக்கு நல்வரவு.",
-  forBeekeepersTitle: "🐝 தேன் வளர்ப்பாளர்களுக்கு:",
+  forBeekeepersTitle: "🐝 தேனீ வளர்ப்பாளர்களுக்கு:",
   forBeekeepersDesc: "IoT சென்சார்கள் மூலம் நிகழ்நேர எடையைக் கண்காணிக்கவும், பேட்ச்களை உருவாக்கவும், தானியங்கி அறுவடையைப் பதிவு செய்யவும்.",
   forDistributorsTitle: "🚚 விநியோகஸ்தர்களுக்கு:",
   forDistributorsDesc: "வளர்ப்பாளர்களிடமிருந்து தேனைப் பெற்று, தொகுதிகளை உருவாக்கி, விநியோகச் சங்கிலித் தடத்தை நிர்வகிக்கவும்.",
@@ -974,7 +986,7 @@ export const TA: TranslationStrings = {
   beeBoxesDistributedCount: "1.8 லட்சம்+",
   beeBoxesDistributedLabel: "வழங்கப்பட்ட தேனீப் பெட்டிகள்",
   beekeepersTrainedCount: "18,000+",
-  beekeepersTrainedLabel: "பயிற்சி பெற்ற வளர்ப்பாளர்கள்",
+  beekeepersTrainedLabel: "பயிற்சி பெற்ற தேனீ வளர்ப்பாளர்கள்",
   additionalActions: "கூடுதல் செயல்கள்",
   honeyLifecycle: "தேன் சுழற்சி",
   groupHives: "பெட்டிகளை இணைத்தல்",
@@ -1076,15 +1088,15 @@ export const TA: TranslationStrings = {
   ledgerExplorerTitle: "தேசிய ஹனி மிஷன் லெட்ஜர் எக்ஸ்ப்ளோரர்",
   ledgerSubtitle: "தேனீ வளர்ப்பு மூலத்தைப் பாதுகாக்கும் கிரிப்டோகிராஃபிக் தணிக்கைத் தடம்",
   complianceNoteTitle: "அரசு இணக்கக் குறிப்பு:",
-  complianceNoteDesc: "வளர்ப்பாளர்கள் எளிமையான முறையில் இயங்கினாலும், தளம் ஒவ்வொரு அறுவடை மற்றும் பரிசோதனையையும் மாற்ற முடியாத லெட்ஜரில் பதிவு செய்கிறது.",
-  registeredBeekeepersDir: "பதிவுசெய்யப்பட்ட தேன் வளர்ப்பாளர்கள் பட்டியல்",
-  ruralApiaristsSupported: "KVIC மானியம் மற்றும் பயிற்சி பெற்ற கிராமப்புற வளர்ப்பாளர்கள்",
+  complianceNoteDesc: "தேனீ வளர்ப்பாளர்கள் எளிமையான முறையில் இயங்கினாலும், தளம் ஒவ்வொரு அறுவடை மற்றும் பரிசோதனையையும் மாற்ற முடியாத லெட்ஜரில் பதிவு செய்கிறது.",
+  registeredBeekeepersDir: "பதிவுசெய்யப்பட்ட தேனீ வளர்ப்பாளர்கள் பட்டியல்",
+  ruralApiaristsSupported: "KVIC மானியம் மற்றும் பயிற்சி பெற்ற கிராமப்புற தேனீ வளர்ப்பாளர்கள்",
   viewProfile: "சுயவிவரம் பார்",
   closeProfile: "சுயவிவரத்தை மூடு",
   pendingOfficerDecision: "அதிகாரி முடிவுக்காக நிலுவையில் உள்ளது",
   boxesRequested: "கோரப்பட்ட பெட்டிகள்",
   reviewAndGrantSubsidized: "KVIC ஹனி மிஷன் கீழ் மானியப் பெட்டிகளை ஆய்வு செய்து வழங்கவும்",
-  beekeeperNameCol: "வளர்ப்பாளர் பெயர்",
+  beekeeperNameCol: "தேனீ வளர்ப்பாளர் பெயர்",
   honeyProducedCol: "உற்பத்தி செய்யப்பட்ட தேன்",
   errSelectAtLeastOneHive: "தொகுப்பிற்கு குறைந்தபட்சம் ஒரு தேனீப் பெட்டியையாவது தேர்ந்தெடுக்கவும்.",
   batchNamePlaceholder: "எ.கா. கோடைக்கால தொகுதி 01",
@@ -1100,6 +1112,12 @@ export const TA: TranslationStrings = {
   boxTypeStandard: "நிலையான தேனீப் பெட்டி (லாங்ஸ்ட்ரோத் 10-சட்டம்)",
   boxTypeNewton: "நியூட்டன் தேனீப் பெட்டி (7-சட்டம் ஐஎஸ்ஐ வகை ஏ)",
   boxTypeDammer: "கொசுத்தேன் பெட்டி (சிறிய காலனி)",
+  notifHiveNeedsAttention: "கூடு H007 கவனம் தேவை: வெப்பநிலை 35.8°C மற்றும் மெழுகு அந்துப்பூச்சியின் சிறு தடயங்கள்.",
+  yesterday: "நேற்று",
+  locationFarmAPollachi: "பண்ணை A, பொள்ளாச்சி சாலை, கோயம்புத்தூர்",
+  locationFarmBThondamuthur: "பண்ணை B, தொண்டாமுத்தூர், கோயம்புத்தூர்",
+  locationFarmA: "பண்ணை A",
+  locationFarmB: "பண்ணை B",
 };
 
 export const HI: TranslationStrings = {
@@ -1462,6 +1480,12 @@ export const HI: TranslationStrings = {
   boxTypeStandard: "मानक मधुमक्खी बॉक्स (लैंगस्ट्रोथ 10-फ्रेम)",
   boxTypeNewton: "न्यूटन छत्ता (7-फ्रेम आईएसआई प्रकार ए)",
   boxTypeDammer: "डैमर डंक-रहित मधुमक्खी बॉक्स (लघु कॉलोनी)",
+  notifHiveNeedsAttention: "छत्ता H007 पर ध्यान देने की आवश्यकता है: तापमान 35.8°C और मोम कीट के मामूली निशान।",
+  yesterday: "कल",
+  locationFarmAPollachi: "फार्म ए, पोलाची रोड, कोयंबटूर",
+  locationFarmBThondamuthur: "फार्म बी, थोंडामुथुर, कोयंबटूर",
+  locationFarmA: "फार्म ए",
+  locationFarmB: "फार्म बी",
 };
 
 export const TE: TranslationStrings = {
@@ -1824,6 +1848,12 @@ export const TE: TranslationStrings = {
   boxTypeStandard: "ప్రామాణిక తేనెటీగల పెట్టె (లాంగ్‌స్ట్రోత్ 10-ఫ్రేమ్)",
   boxTypeNewton: "న్యూటన్ తేనెటీగల పెట్టె (7-ఫ్రేమ్ ఐఎస్ఐ టైప్ ఎ)",
   boxTypeDammer: "డమ్మర్ కుట్టని తేనెటీగల పెట్టె (చిన్న కాలనీ)",
+  notifHiveNeedsAttention: "హైవ్ H007 పై శ్రద్ధ అవసరం: ఉష్ణోగ్రత 35.8°C మరియు మైనపు పురుగు స్వల్ప జాడలు.",
+  yesterday: "నిన్న",
+  locationFarmAPollachi: "ఫారమ్ A, పొల్లాచి రోడ్డు, కోయంబత్తూరు",
+  locationFarmBThondamuthur: "ఫారమ్ B, తొండముత్తూరు, కోయంబత్తూరు",
+  locationFarmA: "ఫారమ్ A",
+  locationFarmB: "ఫారమ్ B",
 };
 
 export const KN: TranslationStrings = {
@@ -2186,6 +2216,12 @@ export const KN: TranslationStrings = {
   boxTypeStandard: "ಪ್ರಮಾಣಿತ ಜೇನುಪೆಟ್ಟಿಗೆ (ಲ್ಯಾಂಗ್‌ಸ್ಟ್ರೋತ್ 10-ಫ್ರೇಮ್)",
   boxTypeNewton: "ನ್ಯೂಟನ್ ಜೇನುಪೆಟ್ಟಿಗೆ (7-ಫ್ರೇಮ್ ಐಎಸ್ಐ ಟೈಪ್ ಎ)",
   boxTypeDammer: "ಡ್ಯಾಮರ್ ಕುಟುಕಿಲ್ಲದ ಜೇನುಪೆಟ್ಟಿಗೆ (ಮಿನಿ ಕಾಲೋನಿ)",
+  notifHiveNeedsAttention: "ಜೇನುಗೂಡು H007 ಗಮನ ಅಗತ್ಯವಿದೆ: ತಾಪಮಾನ 35.8°C ಮತ್ತು ಸಣ್ಣ ಮೇಣದ ಪತಂಗದ ಕುರುಹುಗಳು.",
+  yesterday: "ನಿನ್ನೆ",
+  locationFarmAPollachi: "ಫಾರ್ಮ್ A, ಪೊಲ್ಲಾಚಿ ರಸ್ತೆ, ಕೊಯಮತ್ತೂರು",
+  locationFarmBThondamuthur: "ಫಾರ್ಮ್ B, ತೊಂಡಮುತ್ತೂರು, ಕೊಯಮತ್ತೂರು",
+  locationFarmA: "ಫಾರ್ಮ್ A",
+  locationFarmB: "ಫಾರ್ಮ್ B",
 };
 
 export const ML: TranslationStrings = {
@@ -2548,6 +2584,12 @@ export const ML: TranslationStrings = {
   boxTypeStandard: "സ്റ്റാൻഡേർഡ് തേനീച്ചപ്പെട്ടി (ലാംഗ്സ്ട്രോത്ത് 10-ഫ്രെയിം)",
   boxTypeNewton: "ന്യൂട്ടൺ ഹൈവ് (7-ഫ്രെയിം ഐഎസ്ഐ ടൈപ്പ് എ)",
   boxTypeDammer: "ഡാമർ സ്റ്റ്രിംഗ്ലെസ് തേനീച്ചപ്പെട്ടി (മിനി കോളനി)",
+  notifHiveNeedsAttention: "ഹൈവ് H007 ശ്രദ്ധിക്കേണ്ടതുണ്ട്: താപനില 35.8°C, ചെറിയ മെഴുക് പുഴുവിന്റെ സാന്നിധ്യം.",
+  yesterday: "ഇന്നലെ",
+  locationFarmAPollachi: "ഫാം എ, പൊള്ളാച്ചി റോഡ്, കോയമ്പത്തൂർ",
+  locationFarmBThondamuthur: "ഫാം ബി, തൊണ്ടമുത്തൂർ, കോയമ്പത്തൂർ",
+  locationFarmA: "ഫാം എ",
+  locationFarmB: "ഫാം ബി",
 };
 
 export const BN: TranslationStrings = {
@@ -2910,6 +2952,12 @@ export const BN: TranslationStrings = {
   boxTypeStandard: "স্ট্যান্ডার্ড মৌচাক বাক্স (ল্যাংস্ট্রোথ ১০-ফ্রেম)",
   boxTypeNewton: "নিউটন মৌচাক (৭-ফ্রেম আইএসআই টাইপ এ)",
   boxTypeDammer: "ডামার হুলহীন মৌচাক বাক্স (ক্ষুদ্র কলোনি)",
+  notifHiveNeedsAttention: "মৌচাক H007 মনোযোগ প্রয়োজন: তাপমাত্রা ৩৫.৮°C এবং মোম মথের সামান্য চিহ্ন।",
+  yesterday: "গতকাল",
+  locationFarmAPollachi: "ফার্ম এ, পোল্লাচি রোড, কোয়েম্বাটোর",
+  locationFarmBThondamuthur: "ফার্ম বি, থোন্ডামুথুর, কোয়েম্বাটোর",
+  locationFarmA: "ফার্ম এ",
+  locationFarmB: "ফার্ম বি",
 };
 
 export const MR: TranslationStrings = {
@@ -3272,6 +3320,12 @@ export const MR: TranslationStrings = {
   boxTypeStandard: "प्रमाणित मधमाशी बॉक्स (लँगस्ट्रॉथ १०-फ्रेम)",
   boxTypeNewton: "न्यूटन पोळे (७-फ्रेम आयएसआय प्रकार ए)",
   boxTypeDammer: "डॅमर डंख नसलेली मधमाशी बॉक्स (लहान कॉलनी)",
+  notifHiveNeedsAttention: "पोळे H007 कडे लक्ष देणे आवश्यक आहे: तापमान ३५.८°C आणि मेणाच्या पतंगाचे किरकोळ अंश.",
+  yesterday: "काल",
+  locationFarmAPollachi: "फार्म ए, पोल्लाची रोड, कोईम्बतूर",
+  locationFarmBThondamuthur: "फार्म बी, थोंडामुथूर, कोईम्बतूर",
+  locationFarmA: "फार्म ए",
+  locationFarmB: "फार्म बी",
 };
 
 export const GU: TranslationStrings = {
@@ -3634,6 +3688,12 @@ export const GU: TranslationStrings = {
   boxTypeStandard: "પ્રમાણભૂત મધમાખી બોક્સ (લેંગસ્ટ્રોથ 10-ફ્રેમ)",
   boxTypeNewton: "ન્યૂટન મધપૂડો (7-ફ્રેમ આઈએસઆઈ પ્રકાર એ)",
   boxTypeDammer: "ડામર ડંખ રહિત મધમાખી બોક્સ (નાની કોલોની)",
+  notifHiveNeedsAttention: "મધપૂડો H007 પર ધ્યાન આપવાની જરૂર છે: તાપમાન 35.8°C અને નાના મીણના કીડાના ચિહ્નો.",
+  yesterday: "ગઈકાલે",
+  locationFarmAPollachi: "ફાર્મ એ, પોલ્લાચી રોડ, કોઈમ્બતૂર",
+  locationFarmBThondamuthur: "ફાર્મ બી, થોંડામુથુર, કોઈમ્બતૂર",
+  locationFarmA: "ફાર્મ એ",
+  locationFarmB: "ફાર્મ બી",
 };
 
 export const PA: TranslationStrings = {
@@ -3996,6 +4056,12 @@ export const PA: TranslationStrings = {
   boxTypeStandard: "ਸਟੈਂਡਰਡ ਮਧੂ-ਮੱਖੀ ਬਾਕਸ (ਲੈਂਗਸਟ੍ਰੋਥ 10-ਫ੍ਰੇਮ)",
   boxTypeNewton: "ਨਿਊਟਨ ਛੱਤਾ (7-ਫਰੇਮ ਆਈਐਸਆਈ ਟਾਈਪ ਏ)",
   boxTypeDammer: "ਡੈਮਰ ਬਿਨਾਂ ਡੰਗ ਵਾਲੀ ਮਧੂ-ਮੱਖੀ ਬਾਕਸ (ਛੋਟੀ ਕਲੋਨੀ)",
+  notifHiveNeedsAttention: "ਛੱਤਾ H007 ਵੱਲ ਧਿਆਨ ਦੇਣ ਦੀ ਲੋੜ ਹੈ: ਤਾਪਮਾਨ 35.8°C ਅਤੇ ਮਾਮੂਲੀ ਮੋਮ ਕੀੜੇ ਦੇ ਨਿਸ਼ਾਨ।",
+  yesterday: "ਕੱਲ੍ਹ",
+  locationFarmAPollachi: "ਫਾਰਮ ਏ, ਪੋਲਾਚੀ ਰੋਡ, ਕੋਇੰਬਟੂਰ",
+  locationFarmBThondamuthur: "ਫਾਰਮ ਬੀ, ਥੋਂਡਾਮੁਥੁਰ, ਕੋਇੰਬਟੂਰ",
+  locationFarmA: "ਫਾਰਮ ਏ",
+  locationFarmB: "ਫਾਰਮ ਬੀ",
 };
 
 export const OR: TranslationStrings = {
@@ -4358,6 +4424,12 @@ export const OR: TranslationStrings = {
   boxTypeStandard: "ମାନକ ମହୁମାଛି ବାକ୍ସ (ଲାଙ୍ଗଷ୍ଟ୍ରୋଥ୍ ୧୦-ଫ୍ରେମ୍)",
   boxTypeNewton: "ନ୍ୟୁଟନ୍ ହାଇଭ୍ (୭-ଫ୍ରେମ୍ ଆଇଏସ୍ଆଇ ପ୍ରକାର ଏ)",
   boxTypeDammer: "ଡାମର ଡାଙ୍ଗହୀନ ମହୁମାଛି ବାକ୍ସ (ମିନି କଲୋନୀ)",
+  notifHiveNeedsAttention: "ହାଇଭ୍ H007 ଧ୍ୟାନ ଆବଶ୍ୟକ କରେ: ତାପମାତ୍ରା ୩୫.୮°C ଏବଂ ସାମାନ୍ୟ ମହମ ପତଙ୍ଗ ଚିହ୍ନ।",
+  yesterday: "ଗତକାଲି",
+  locationFarmAPollachi: "ଫାର୍ମ ଏ, ପୋଲାଚି ରୋଡ୍, କୋଏମ୍ବାଟୁର",
+  locationFarmBThondamuthur: "ଫାର୍ମ ବି, ଥୋଣ୍ଡାମୁଥୁର, କୋଏମ୍ବାଟୁର",
+  locationFarmA: "ଫାର୍ମ ଏ",
+  locationFarmB: "ଫାର୍ମ ବି",
 };
 
 export const AS: TranslationStrings = {
@@ -4720,6 +4792,12 @@ export const AS: TranslationStrings = {
   boxTypeStandard: "মান্য মৌচাক বাকচ (লেংষ্ট্ৰথ ১০-ফ্ৰেম)",
   boxTypeNewton: "নিউটন মৌচাক (৭-ফ্ৰেম আইএছআই টাইপ এ)",
   boxTypeDammer: "ডামাৰ হুলবিহীন মৌচাক বাকচ (ক্ষুদ্ৰ কলনি)",
+  notifHiveNeedsAttention: "মৌচাক H007 মনোযোগৰ প্ৰয়োজন: উষ্ণতা ৩৫.৮°C আৰু মম মথৰ সামান্য চিহ্ন।",
+  yesterday: "কালি",
+  locationFarmAPollachi: "ফাৰ্ম এ, পোলাচি ৰোড, কইম্বাটুৰ",
+  locationFarmBThondamuthur: "ফাৰ্ম বি, থোণ্ডামুথুৰ, কইম্বাটুৰ",
+  locationFarmA: "ফাৰ্ম এ",
+  locationFarmB: "ফাৰ্ম বি",
 };
 
 export const UR: TranslationStrings = {
@@ -4758,7 +4836,7 @@ export const UR: TranslationStrings = {
   resetData: "ڈیٹا ری سیٹ کریں",
   profile: "پروفائل",
   signInPrompt: "پلیٹ فارم استعمال کرنے کے لیے اپنا کردار منتخب کریں",
-  roleBeekeeper: "شہد کی مکھیاں پالنے والا (Beekeeper)",
+  roleBeekeeper: "مکھی پالک",
   roleBeekeeperDesc: "چھتے سنبھالیں، بیچ بنائیں، سینسر وزن دیکھیں اور شہد کی پیداوار درج کریں",
   btnSignInBeekeeper: "بطور مکھی پالک سائن ان کریں",
   roleDistributor: "ڈسٹری بیوٹر (Distributor)",
@@ -5082,6 +5160,12 @@ export const UR: TranslationStrings = {
   boxTypeStandard: "معیاری مکھیوں کا باکس (لینگسٹروتھ 10-فریم)",
   boxTypeNewton: "نیوٹن چھتہ (7-فریم آئی ایس آئی ٹائپ اے)",
   boxTypeDammer: "ڈیمر بغیر ڈنک والی مکھیوں کا باکس (منی کالونی)",
+  notifHiveNeedsAttention: "چھتہ H007 پر توجہ کی ضرورت ہے: درجہ حرارت 35.8°C اور ویکس کیڑے کے معمولی نشانات۔",
+  yesterday: "کل",
+  locationFarmAPollachi: "فارم اے، پولاچی روڈ، کوئمبٹور",
+  locationFarmBThondamuthur: "فارم بی، تھونڈاموتھور، کوئمبٹور",
+  locationFarmA: "فارم اے",
+  locationFarmB: "فارم بی",
 };
 
 export const TRANSLATIONS: Record<string, TranslationStrings> = {
@@ -5103,4 +5187,33 @@ export const TRANSLATIONS: Record<string, TranslationStrings> = {
 export const getTranslation = (lang: string): TranslationStrings => {
   const selected = TRANSLATIONS[lang] || TRANSLATIONS['en'];
   return { ...EN, ...selected };
+};
+
+export const translateLocation = (location: string, t: TranslationStrings): string => {
+  if (!location) return location;
+  if (
+    location === 'Farm A, Pollachi Road, Coimbatore' ||
+    Object.values(TRANSLATIONS).some((dict) => dict.locationFarmAPollachi === location)
+  ) {
+    return t.locationFarmAPollachi;
+  }
+  if (
+    location === 'Farm B, Thondamuthur, Coimbatore' ||
+    Object.values(TRANSLATIONS).some((dict) => dict.locationFarmBThondamuthur === location)
+  ) {
+    return t.locationFarmBThondamuthur;
+  }
+  if (
+    location === 'Farm A' ||
+    Object.values(TRANSLATIONS).some((dict) => dict.locationFarmA === location)
+  ) {
+    return t.locationFarmA;
+  }
+  if (
+    location === 'Farm B' ||
+    Object.values(TRANSLATIONS).some((dict) => dict.locationFarmB === location)
+  ) {
+    return t.locationFarmB;
+  }
+  return location;
 };

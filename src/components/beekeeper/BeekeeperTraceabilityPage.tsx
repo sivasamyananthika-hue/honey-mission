@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { translateLocation } from '../../data/translations';
 import { HoneycombBg } from '../common/HoneycombBg';
 import { ArrowLeft, CheckCircle2, QrCode, ShieldCheck, Radio } from 'lucide-react';
 
@@ -86,7 +87,7 @@ export const BeekeeperTraceabilityPage: React.FC = () => {
               <h2 className="text-xl font-bold text-stone-900 font-serif mt-1">
                 {currentBatch?.name}
               </h2>
-              <p className="text-xs text-stone-500">{currentBatch?.location}</p>
+              <p className="text-xs text-stone-500">{currentBatch?.location ? translateLocation(currentBatch.location, t) : ''}</p>
             </div>
 
             <div className="flex items-center gap-2">

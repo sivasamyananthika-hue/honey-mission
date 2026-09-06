@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { translateLocation } from '../../data/translations';
 import { HarvestRecord } from '../../types';
 import { ArrowLeft, CheckCircle2, Radio, Scale, Calendar, ArrowRight, Layers, MapPin } from 'lucide-react';
 import { HoneycombBg } from '../common/HoneycombBg';
@@ -144,7 +145,7 @@ export const HarvestFormModal: React.FC = () => {
                   </div>
                   <div className="flex justify-between items-center text-stone-600">
                     <span>{t.farmLocationLabel}:</span>
-                    <span className="font-semibold text-stone-800">{currentBatch.location}</span>
+                    <span className="font-semibold text-stone-800">{translateLocation(currentBatch.location, t)}</span>
                   </div>
                 </div>
               )}
@@ -240,7 +241,7 @@ export const HarvestFormModal: React.FC = () => {
                 Batch #{createdRecord.batchId}
               </h3>
               <p className="text-xs text-stone-500 mt-0.5">
-                {createdRecord.honeyType} • {createdRecord.location}
+                {createdRecord.honeyType} • {translateLocation(createdRecord.location, t)}
               </p>
             </div>
 

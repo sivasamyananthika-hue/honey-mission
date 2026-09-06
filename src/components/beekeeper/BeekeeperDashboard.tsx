@@ -439,11 +439,17 @@ export const BeekeeperDashboard: React.FC = () => {
                         ? t.notifHarvestTransferred
                         : n.id === 'notif-2'
                         ? t.notifBoxRequestReview
+                        : n.id === 'notif-3'
+                        ? t.notifHiveNeedsAttention
                         : n.message}
                     </span>
                   </div>
                   <span className="text-[10px] text-stone-400 shrink-0 font-medium">
-                    {n.timestamp.startsWith('Today') ? n.timestamp.replace('Today', t.today) : n.timestamp}
+                    {n.timestamp.startsWith('Today')
+                      ? n.timestamp.replace('Today', t.today)
+                      : n.timestamp === 'Yesterday'
+                      ? t.yesterday
+                      : n.timestamp}
                   </span>
                 </div>
               ))}

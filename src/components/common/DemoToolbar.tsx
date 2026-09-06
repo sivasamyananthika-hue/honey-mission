@@ -48,7 +48,7 @@ export const DemoToolbar: React.FC = () => {
                   : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
               }`}
             >
-              🐝 {t.roleBeekeeper.split(' ')[0]}
+              🐝 {t.roleBeekeeper}
             </button>
 
             <button

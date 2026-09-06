@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { translateLocation } from '../../data/translations';
 import { ArrowLeft, CheckCircle2, Layers, MapPin, Calendar, Plus, Radio, Scale } from 'lucide-react';
 import { HoneycombBg } from '../common/HoneycombBg';
 import confetti from 'canvas-confetti';
@@ -11,7 +12,8 @@ export const CreateBatchPage: React.FC = () => {
 
   const [batchName, setBatchName] = useState('Autumn Nectar Batch 03');
   const [selectedHiveIds, setSelectedHiveIds] = useState<string[]>(['H001', 'H002', 'H003', 'H004']);
-  const [location, setLocation] = useState('Farm A, Pollachi Road, Coimbatore');
+  const [customLocation, setCustomLocation] = useState<string | null>(null);
+  const location = customLocation !== null ? customLocation : t.locationFarmAPollachi;
   const [notes, setNotes] = useState('Flowering mustard and sunflower crop boundary.');
 
   const toggleHiveSelection = (id: string) => {
@@ -38,7 +40,7 @@ export const CreateBatchPage: React.FC = () => {
     createBatch({
       name: batchName,
       hiveIds: selectedHiveIds,
-      location,
+      location: customLocation !== null ? customLocation : 'Farm A, Pollachi Road, Coimbatore',
       notes,
     });
 
@@ -166,7 +168,7 @@ export const CreateBatchPage: React.FC = () => {
                             {hive.hiveNumber}
                           </span>
                           <span className="text-[11px] text-stone-500 block">
-                            {hive.location} • {hive.hiveWeightKg} kg
+                            {translateLocation(hive.location, t)} • {hive.hiveWeightKg} kg
                           </span>
                         </div>
                       </div>
@@ -213,7 +215,7 @@ export const CreateBatchPage: React.FC = () => {
                 type="text"
                 required
                 value={location}
-                onChange={(e) => setLocation(e.target.value)}
+                onChange={(e) => setCustomLocation(e.target.value)}
                 className="w-full px-4 py-3 rounded-2xl border-2 border-amber-200 bg-amber-50/40 text-stone-900 font-medium text-sm focus:border-amber-500 focus:outline-none transition-colors"
               />
             </div>

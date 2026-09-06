@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { translateLocation } from '../../data/translations';
 import { ArrowLeft, Plus, Radio, Layers, CheckCircle2, ArrowRight } from 'lucide-react';
 import { HoneycombBg } from '../common/HoneycombBg';
 
@@ -117,7 +118,7 @@ export const BatchListPage: React.FC = () => {
                       {batch.name}
                     </h2>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      {batch.location} • {t.date}: {batch.creationDate}
+                      {translateLocation(batch.location, t)} • {t.date}: {batch.creationDate}
                     </p>
                   </div>
 
