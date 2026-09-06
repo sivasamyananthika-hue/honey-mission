@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   UserRole,
   BeekeeperTab,
@@ -14,6 +14,7 @@ import {
   BeeBoxRequest,
   BeekeeperProfile,
   Notification,
+  Bottle,
 } from '../types';
 import {
   INITIAL_HIVES,
@@ -25,7 +26,17 @@ import {
   INITIAL_BOX_REQUESTS,
   INITIAL_BEEKEEPERS,
   INITIAL_NOTIFICATIONS,
+  INITIAL_BOTTLES,
 } from '../data/mockData';
+import {
+  fetchAllBottles,
+  fetchBottleById,
+  atomicPurchaseBottle,
+  updateBottleQrGenerated,
+  subscribeToBottleUpdates,
+  createBottlesForBatch,
+  CreateBottlesParams
+} from '../services/bottleDatabase';
 
 interface AppStateContextType {
   role: UserRole;
@@ -50,6 +61,7 @@ interface AppStateContextType {
   boxRequests: BeeBoxRequest[];
   beekeepers: BeekeeperProfile[];
   notifications: Notification[];
+  bottles: Bottle[];
 
   // Active Selections
   selectedBatch: BeekeeperBatch | null;
@@ -62,6 +74,8 @@ interface AppStateContextType {
   setSelectedHive: (hive: Hive | null) => void;
   selectedBeekeeper: BeekeeperProfile | null;
   setSelectedBeekeeper: (beekeeper: BeekeeperProfile | null) => void;
+  activeBottleId: string | null;
+  setActiveBottleId: (bottleId: string | null) => void;
 
   // Actions
   addHive: (newHive: Omit<Hive, 'id'>) => void;
@@ -83,6 +97,11 @@ interface AppStateContextType {
     destination?: string;
     notes?: string;
   }) => DistributorBatch;
+  generateBottleQr: (bottleId: string) => Promise<void>;
+  buyBottle: (bottleId: string) => Promise<{ success: boolean; error?: string }>;
+  refreshBottles: () => Promise<void>;
+  convertBatchToBottles: (params: CreateBottlesParams) => Promise<{ success: boolean; createdBottles?: Bottle[]; error?: string }>;
+  isSyncingBottles: boolean;
   submitBoxRequest: (data: {
     boxesCount: number;
     boxType: string;
@@ -97,8 +116,33 @@ interface AppStateContextType {
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
+const getInitialBottleParam = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const fromSearch = searchParams.get('bottle');
+    if (fromSearch) return fromSearch.trim().toUpperCase();
+
+    if (window.location.hash) {
+      const hash = window.location.hash;
+      const qIdx = hash.indexOf('?');
+      if (qIdx !== -1) {
+        const hashParams = new URLSearchParams(hash.substring(qIdx));
+        const fromHash = hashParams.get('bottle');
+        if (fromHash) return fromHash.trim().toUpperCase();
+      }
+      const match = hash.match(/[#/](?:bottle|scan)\/([A-Za-z0-9-_]+)/i);
+      if (match) return match[1].trim().toUpperCase();
+    }
+  } catch {
+    // fallback
+  }
+  return null;
+};
+
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [role, setRole] = useState<UserRole>('loading');
+  const initialBottleFromUrl = getInitialBottleParam();
+  const [role, setRole] = useState<UserRole>(() => (initialBottleFromUrl ? 'customer' : 'loading'));
   const [beekeeperTab, setBeekeeperTab] = useState<BeekeeperTab>('dashboard');
   const [distributorTab, setDistributorTab] = useState<DistributorTab>('dashboard');
   const [kvicTab, setKvicTab] = useState<KvicTab>('dashboard');
@@ -112,6 +156,40 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [boxRequests, setBoxRequests] = useState<BeeBoxRequest[]>(INITIAL_BOX_REQUESTS);
   const [beekeepers] = useState<BeekeeperProfile[]>(INITIAL_BEEKEEPERS);
   const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
+  const [bottles, setBottles] = useState<Bottle[]>(INITIAL_BOTTLES);
+  const [isSyncingBottles, setIsSyncingBottles] = useState(false);
+  const [activeBottleId, setActiveBottleId] = useState<string | null>(initialBottleFromUrl);
+
+  // Subscribe to real-time bottle updates across all devices
+  useEffect(() => {
+    const unsubscribe = subscribeToBottleUpdates((updatedBottles) => {
+      if (Array.isArray(updatedBottles) && updatedBottles.length > 0) {
+        setBottles(updatedBottles);
+      }
+    });
+
+    fetchAllBottles().then((latest) => {
+      if (Array.isArray(latest) && latest.length > 0) {
+        setBottles(latest);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  const refreshBottles = async () => {
+    setIsSyncingBottles(true);
+    try {
+      const latest = await fetchAllBottles();
+      if (Array.isArray(latest) && latest.length > 0) {
+        setBottles(latest);
+      }
+    } finally {
+      setIsSyncingBottles(false);
+    }
+  };
 
   const [selectedBatch, setSelectedBatch] = useState<BeekeeperBatch | null>(null);
   const [selectedDistributorBatch, setSelectedDistributorBatch] = useState<DistributorBatch | null>(null);
@@ -122,6 +200,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Middleman Tab shim
   const middlemanTab = distributorTab;
   const setMiddlemanTab = setDistributorTab;
+
+  // Generate Bottle QR in shared database
+  const generateBottleQr = async (bottleId: string) => {
+    await updateBottleQrGenerated(bottleId);
+  };
+
+  // Customer Buys Bottle - Atomic cross-device execution
+  const buyBottle = async (
+    bottleId: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const result = await atomicPurchaseBottle(bottleId);
+    if (result.success && result.bottle) {
+      setBottles((prev) =>
+        prev.map((b) => (b.id === result.bottle!.id ? result.bottle! : b))
+      );
+
+      // Record notification in distributor alert feed
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          type: 'success',
+          message: `🎉 Bottle ${bottleId} purchased! Payment simulated & QR code deactivated.`,
+          timestamp: 'Just now',
+          read: false
+        },
+        ...prev
+      ]);
+      return { success: true };
+    }
+    return { success: false, error: result.error };
+  };
+
+  // Convert Distributor Batch into individual bottles in shared database
+  const convertBatchToBottles = async (
+    params: CreateBottlesParams
+  ): Promise<{ success: boolean; createdBottles?: Bottle[]; error?: string }> => {
+    const result = await createBottlesForBatch(params);
+    if (result.success && result.createdBottles) {
+      // Add notification in distributor alert feed
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          type: 'success',
+          message: `🍾 Converted Batch #${params.distributorBatchId} into ${result.createdBottles!.length} bottles (${params.size}) with active QR codes.`,
+          timestamp: 'Just now',
+          read: false
+        },
+        ...prev
+      ]);
+    }
+    return result;
+  };
 
   // Add Hive
   const addHive = (hiveData: Omit<Hive, 'id'>) => {
@@ -465,6 +595,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Reset All Data
   const resetAllData = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('honeychain_bottles_v2');
+      } catch {
+        // fallback
+      }
+    }
     setHives(INITIAL_HIVES);
     setBatches(INITIAL_BATCHES);
     setHarvests(INITIAL_HARVESTS);
@@ -472,6 +609,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDistributorBatches(INITIAL_DISTRIBUTOR_BATCHES);
     setBoxRequests(INITIAL_BOX_REQUESTS);
     setNotifications(INITIAL_NOTIFICATIONS);
+    setBottles(INITIAL_BOTTLES);
+    setActiveBottleId(null);
   };
 
   return (
@@ -497,6 +636,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         boxRequests,
         beekeepers,
         notifications,
+        bottles,
+        activeBottleId,
+        setActiveBottleId,
         selectedBatch,
         setSelectedBatch,
         selectedDistributorBatch,
@@ -512,6 +654,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         recordBatchHarvest,
         submitSupplyToSupplyChain,
         createDistributorBatch,
+        generateBottleQr,
+        buyBottle,
+        refreshBottles,
+        convertBatchToBottles,
+        isSyncingBottles,
         submitBoxRequest,
         approveBoxRequest,
         rejectBoxRequest,

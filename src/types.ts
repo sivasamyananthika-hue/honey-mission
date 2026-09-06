@@ -1,4 +1,4 @@
-export type UserRole = 'loading' | 'landing' | 'beekeeper' | 'distributor' | 'middleman' | 'kvic';
+export type UserRole = 'loading' | 'landing' | 'beekeeper' | 'distributor' | 'middleman' | 'kvic' | 'customer';
 
 export type BeekeeperTab =
   | 'dashboard'
@@ -17,6 +17,7 @@ export type DistributorTab =
   | 'supplies'
   | 'create-batch'
   | 'batches'
+  | 'bottles'
   | 'traceability'
   | 'profile';
 
@@ -136,6 +137,29 @@ export interface DistributorProfile {
   registeredBeekeepersCount: number;
   totalBatchesCreated: number;
   totalHoneyProcuredKg: number;
+}
+
+// Bottle Traceability and QR Purchase Flow
+export type BottleStatus = 'Available' | 'Sold';
+
+export interface Bottle {
+  id: string; // e.g. "B001"
+  distributorBatchId: string; // e.g. "D001"
+  size: string; // e.g. "500 ml"
+  status: BottleStatus;
+  qrGenerated: boolean;
+  qrGeneratedAt?: string;
+  soldAt?: string;
+  price?: number; // Simulated price in INR, e.g. 350
+  beekeeperId?: string;
+  hiveBatchId?: string;
+  moistureLevel?: string;
+  c4Sugars?: string;
+  fssaiLicense?: string;
+  agmarkGrade?: string;
+  labTestedBy?: string;
+  hashDigest?: string;
+  createdAt?: string;
 }
 
 // Backward compatibility shim during migration

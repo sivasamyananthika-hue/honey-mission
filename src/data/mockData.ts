@@ -7,7 +7,8 @@ import {
   DistributorProfile,
   BeeBoxRequest,
   BeekeeperProfile,
-  Notification
+  Notification,
+  Bottle
 } from '../types';
 
 export const INITIAL_HIVES: Hive[] = [
@@ -604,3 +605,56 @@ export const KVIC_STATS = {
   healthyHivesPercent: 86,
   attentionHivesPercent: 14,
 };
+
+// Initial Packaged Honey Bottles for Distributor Batches
+export const INITIAL_BOTTLES: Bottle[] = [
+  {
+    id: 'B001',
+    distributorBatchId: 'D001',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: true,
+    qrGeneratedAt: '05 Sep 2026',
+    price: 350
+  },
+  {
+    id: 'B002',
+    distributorBatchId: 'D001',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 350
+  },
+  {
+    id: 'B003',
+    distributorBatchId: 'D001',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 350
+  },
+  {
+    id: 'B004',
+    distributorBatchId: 'D001',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 350
+  },
+  {
+    id: 'B005',
+    distributorBatchId: 'D002',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 420
+  },
+  {
+    id: 'B006',
+    distributorBatchId: 'D002',
+    size: '1000 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 780
+  }
+];

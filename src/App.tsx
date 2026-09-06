@@ -18,6 +18,7 @@ import { BeekeeperProfilePage } from './components/beekeeper/BeekeeperProfilePag
 import { BeekeeperTraceabilityPage } from './components/beekeeper/BeekeeperTraceabilityPage';
 import { DistributorDashboard } from './components/distributor/DistributorDashboard';
 import { KvicDashboard } from './components/kvic/KvicDashboard';
+import { CustomerSection } from './components/customer/CustomerSection';
 
 const AppContent: React.FC = () => {
   const { role, beekeeperTab } = useAppState();
@@ -58,6 +59,9 @@ const AppContent: React.FC = () => {
 
         {/* KVIC OFFICER DASHBOARD */}
         {role === 'kvic' && <KvicDashboard />}
+
+        {/* CUSTOMER BOTTLE TRACEABILITY & PURCHASE FLOW */}
+        {role === 'customer' && <CustomerSection />}
       </div>
 
       {/* Presentation Demo Toolbar */}

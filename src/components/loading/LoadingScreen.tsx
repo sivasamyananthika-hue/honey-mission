@@ -19,9 +19,14 @@ export const LoadingScreen: React.FC = () => {
       setPhase('loading');
     }, 1800);
 
-    // Stage 3: Smooth exit to landing page
+    // Stage 3: Smooth exit to landing page or customer page if QR scanned
     const t3 = setTimeout(() => {
-      setRole('landing');
+      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      if (urlParams?.get('bottle')) {
+        setRole('customer');
+      } else {
+        setRole('landing');
+      }
     }, 3800);
 
     // Bee flight progression
@@ -135,7 +140,14 @@ export const LoadingScreen: React.FC = () => {
 
         {/* Skip button for presentation convenience */}
         <button
-          onClick={() => setRole('landing')}
+          onClick={() => {
+            const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+            if (urlParams?.get('bottle')) {
+              setRole('customer');
+            } else {
+              setRole('landing');
+            }
+          }}
           className="mt-6 text-xs text-amber-800/70 hover:text-amber-900 underline underline-offset-4 font-medium transition-colors cursor-pointer"
         >
           {t.skipAnimation}

@@ -5,7 +5,7 @@ import { HoneycombBg, FloatingBeesBg } from '../common/HoneycombBg';
 import { ArrowRight, Sparkles, CheckCircle2, Truck, Users, Building } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
-  const { setRole } = useAppState();
+  const { setRole, setActiveBottleId } = useAppState();
   const { t } = useLanguage();
 
   return (
@@ -14,7 +14,7 @@ export const LandingPage: React.FC = () => {
       <FloatingBeesBg />
 
       {/* Hero Section */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-10 text-center">
+      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-10 text-center">
         {/* National Initiative Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold mb-6 shadow-xs">
           <span className="text-base">🇮🇳</span>
@@ -30,8 +30,8 @@ export const LandingPage: React.FC = () => {
           {t.subTagline}
         </p>
 
-        {/* THREE LARGE SIGN-IN OPTIONS: Distributor, Beekeeper, KVIC */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+        {/* FOUR LARGE SIGN-IN OPTIONS: Distributor, Beekeeper, KVIC, Customer */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 text-left">
           
           {/* OPTION 1: DISTRIBUTOR */}
           <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-300 hover:border-emerald-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
@@ -152,6 +152,50 @@ export const LandingPage: React.FC = () => {
               className="w-full py-3.5 px-4 rounded-xl bg-amber-900 hover:bg-amber-950 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-950/20 transition-all group-hover:gap-3 cursor-pointer"
             >
               <span>{t.btnSignInKvic}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* OPTION 4: RETAIL CUSTOMER (QR SCANNER & LIFE OF HONEY) */}
+          <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div className="absolute top-4 right-4 bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              {t.scanQr}
+            </div>
+            <div>
+              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
+                🛍️
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 font-serif mb-2">
+                {t.roleCustomer}
+              </h2>
+              <p className="text-stone-600 text-sm leading-relaxed mb-6">
+                {t.roleCustomerDesc}
+              </p>
+
+              <ul className="space-y-2 text-xs text-stone-700 mb-6">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>{t.scanQr}</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>{t.lifeOfHoney}</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>{t.verifiedPureHoney}</span>
+                </li>
+              </ul>
+            </div>
+
+            <button
+              onClick={() => {
+                setActiveBottleId(null);
+                setRole('customer');
+              }}
+              className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-600/20 transition-all group-hover:gap-3 cursor-pointer"
+            >
+              <span>{t.scanQr}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

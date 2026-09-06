@@ -1,8 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { HoneySupplyRecord, DistributorBatch, DistributorTab } from '../../types';
+import { HoneySupplyRecord, DistributorBatch, DistributorTab, Bottle } from '../../types';
 import { HoneycombBg } from '../common/HoneycombBg';
+import { QrCodeSvg } from '../common/QrCodeSvg';
+import { getBottleQrUrl } from '../../utils/qrUtils';
+import { isSupabaseConfigured } from '../../services/supabaseClient';
 import {
   Truck,
   Package,
@@ -29,7 +32,12 @@ import {
   FileText,
   BarChart3,
   Clock,
-  ExternalLink
+  ExternalLink,
+  QrCode,
+  ShoppingBag,
+  Copy,
+  Lock,
+  RefreshCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -44,9 +52,120 @@ export const DistributorDashboard: React.FC = () => {
     batches,
     hives,
     harvests,
-    submitSupplyToSupplyChain
+    submitSupplyToSupplyChain,
+    bottles,
+    generateBottleQr,
+    refreshBottles,
+    convertBatchToBottles,
+    isSyncingBottles,
+    setActiveBottleId,
+    setRole
   } = useAppState();
   const { t } = useLanguage();
+
+  // Bottle Management State (Feature 1 & Feature 5)
+  const [bottleBatchFilter, setBottleBatchFilter] = useState<string>('all');
+  const [bottleStatusFilter, setBottleStatusFilter] = useState<'all' | 'Available' | 'Sold'>('all');
+  const [selectedBottleForQr, setSelectedBottleForQr] = useState<Bottle | null>(null);
+  const [selectedBottleForDetails, setSelectedBottleForDetails] = useState<Bottle | null>(null);
+  const [copiedQrLinkId, setCopiedQrLinkId] = useState<string | null>(null);
+
+  // Convert Batch to Bottles Modal State
+  const [convertModalOpen, setConvertModalOpen] = useState(false);
+  const [selectedBatchForConvert, setSelectedBatchForConvert] = useState<DistributorBatch | null>(null);
+  const [convertBottleSize, setConvertBottleSize] = useState<'250ml' | '500ml' | '1000ml'>('500ml');
+  const [convertQuantity, setConvertQuantity] = useState<number>(10);
+  const [convertError, setConvertError] = useState<string>('');
+  const [isConverting, setIsConverting] = useState<boolean>(false);
+  const [convertedBottlesResult, setConvertedBottlesResult] = useState<Bottle[] | null>(null);
+
+  // Batch Honey & Bottle Calculation Helper
+  const getBatchBottleStats = (batch: DistributorBatch) => {
+    const batchBottles = bottles.filter(
+      (b) => b.distributorBatchId === batch.id || b.distributorBatchId.replace('DB', 'D') === batch.id.replace('DB', 'D')
+    );
+    const bottledKg = batchBottles.reduce((sum, b) => {
+      if (b.size.includes('1000')) return sum + 1.0;
+      if (b.size.includes('250')) return sum + 0.25;
+      return sum + 0.5;
+    }, 0);
+    const roundedBottledKg = Math.round(bottledKg * 100) / 100;
+    const availableKg = Math.max(0, Math.round((batch.totalHoneyKg - roundedBottledKg) * 100) / 100);
+    return {
+      batchBottles,
+      bottledCount: batchBottles.length,
+      bottledKg: roundedBottledKg,
+      availableKg
+    };
+  };
+
+  const handleOpenConvertModal = (batch: DistributorBatch) => {
+    setSelectedBatchForConvert(batch);
+    setConvertBottleSize('500ml');
+    const stats = getBatchBottleStats(batch);
+    const maxBottles = Math.floor(stats.availableKg / 0.5);
+    setConvertQuantity(maxBottles > 0 ? Math.min(10, maxBottles) : 1);
+    setConvertError('');
+    setConvertedBottlesResult(null);
+    setConvertModalOpen(true);
+  };
+
+  const handleConvertBatchToBottles = async () => {
+    if (!selectedBatchForConvert) return;
+    setConvertError('');
+
+    const sizeKg = convertBottleSize === '1000ml' ? 1.0 : convertBottleSize === '250ml' ? 0.25 : 0.5;
+    const stats = getBatchBottleStats(selectedBatchForConvert);
+    const requiredKg = Math.round(convertQuantity * sizeKg * 100) / 100;
+
+    if (convertQuantity <= 0 || !Number.isInteger(convertQuantity)) {
+      setConvertError('Please enter a valid positive integer quantity of bottles.');
+      return;
+    }
+
+    if (requiredKg > stats.availableKg) {
+      setConvertError(
+        `${t.exceedsAvailableHoney} (${requiredKg} kg required, but only ${stats.availableKg} kg available in batch #${selectedBatchForConvert.id})`
+      );
+      return;
+    }
+
+    setIsConverting(true);
+    try {
+      const price = convertBottleSize === '1000ml' ? 680 : convertBottleSize === '250ml' ? 200 : 350;
+      const firstSupply = selectedBatchForConvert.supplies[0];
+
+      const res = await convertBatchToBottles({
+        distributorBatchId: selectedBatchForConvert.id,
+        size: convertBottleSize,
+        quantity: convertQuantity,
+        price,
+        beekeeperId: firstSupply?.beekeeperId || 'BK001',
+        hiveBatchId: firstSupply?.sourceBatchId || 'BATCH-2026-08-A',
+        moistureLevel: '18.2%',
+        c4Sugars: '0.0% (Pure)',
+        fssaiLicense: 'FSSAI-12423008000192',
+        agmarkGrade: 'Agmark Special Grade A',
+        labTestedBy: 'KVIC Central Quality Lab, Erode',
+        hashDigest: '0x' + Math.random().toString(16).substring(2, 10) + '...'
+      });
+
+      if (res.success && res.createdBottles) {
+        setConvertedBottlesResult(res.createdBottles);
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } else {
+        setConvertError(res.error || 'Failed to create bottles in database. Please check Supabase connection.');
+      }
+    } catch (err: any) {
+      setConvertError(err?.message || 'An unexpected error occurred during conversion.');
+    } finally {
+      setIsConverting(false);
+    }
+  };
 
   // Create Batch Form State
   const [selectedSupplyIds, setSelectedSupplyIds] = useState<string[]>([]);
@@ -67,6 +186,11 @@ export const DistributorDashboard: React.FC = () => {
       }
     }
   }, [distributorTab, supplies]);
+
+  // Refresh bottles from shared database whenever distributorTab opens or changes
+  useEffect(() => {
+    refreshBottles();
+  }, [distributorTab]);
 
   // Search & Filter State for Supplies
   const [searchQuery, setSearchQuery] = useState('');
@@ -118,6 +242,31 @@ export const DistributorDashboard: React.FC = () => {
       return matchesSearch && matchesStatus;
     });
   }, [supplies, searchQuery, statusFilter]);
+
+  // Bottle Inventory & Sales Memos (Feature 1 & Feature 5)
+  const soldBottlesCount = useMemo(() => {
+    return bottles.filter((b) => b.status === 'Sold').length;
+  }, [bottles]);
+
+  const availableBottlesCount = useMemo(() => {
+    return bottles.filter((b) => b.status === 'Available').length;
+  }, [bottles]);
+
+  const lastSoldBottle = useMemo(() => {
+    const sold = bottles.filter((b) => b.status === 'Sold');
+    return sold.length > 0 ? sold[sold.length - 1] : null;
+  }, [bottles]);
+
+  const filteredBottles = useMemo(() => {
+    return bottles.filter((b) => {
+      const matchesBatch = bottleBatchFilter === 'all' || b.distributorBatchId === bottleBatchFilter;
+      const matchesStatus =
+        bottleStatusFilter === 'all' ||
+        (bottleStatusFilter === 'Available' && b.status === 'Available') ||
+        (bottleStatusFilter === 'Sold' && b.status === 'Sold');
+      return matchesBatch && matchesStatus;
+    });
+  }, [bottles, bottleBatchFilter, bottleStatusFilter]);
 
   // Selected supplies for batch creation
   const selectedSuppliesObjects = useMemo(() => {
@@ -385,6 +534,27 @@ export const DistributorDashboard: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setDistributorTab('bottles')}
+            className={`py-2.5 px-3.5 font-bold text-xs sm:text-sm rounded-2xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              distributorTab === 'bottles'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-stone-600 hover:bg-emerald-50 hover:text-emerald-900'
+            }`}
+          >
+            <span>🍾</span>
+            <span>{t.bottles}</span>
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+                distributorTab === 'bottles'
+                  ? 'bg-emerald-900 text-emerald-200'
+                  : 'bg-amber-100 text-amber-900'
+              }`}
+            >
+              {bottles.length}
+            </span>
+          </button>
+
+          <button
             onClick={() => setDistributorTab('traceability')}
             className={`py-2.5 px-3.5 font-bold text-xs sm:text-sm rounded-2xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               distributorTab === 'traceability'
@@ -414,8 +584,8 @@ export const DistributorDashboard: React.FC = () => {
         {/* ========================================================================= */}
         {distributorTab === 'dashboard' && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* 4 Key Metric Cards (Section 8: ZERO Bottling) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {/* 5 Key Metric Cards (Including Bottle Retail Sales) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
               {/* 1. Total Honey Received */}
               <div className="bg-white rounded-3xl p-5 border-2 border-emerald-200 shadow-xs hover:border-emerald-300 transition-all">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
@@ -468,7 +638,56 @@ export const DistributorDashboard: React.FC = () => {
                   {t.registeredBeekeepers}
                 </span>
               </div>
+
+              {/* 5. Bottles Sold & Inventory (Feature 5) */}
+              <div
+                onClick={() => setDistributorTab('bottles')}
+                className="bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-xs hover:border-amber-400 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block">
+                    {t.bottlesSold}
+                  </span>
+                  <span className="text-xs group-hover:scale-110 transition-transform">🍾</span>
+                </div>
+                <span className="text-3xl font-extrabold text-amber-950 font-serif mt-1 block">
+                  {soldBottlesCount}{' '}
+                  <span className="text-sm font-sans text-stone-500 font-bold">/ {bottles.length}</span>
+                </span>
+                <span className="text-[10px] text-emerald-700 font-semibold mt-1 flex items-center justify-between">
+                  <span>{availableBottlesCount} {t.bottleAvailable}</span>
+                  <span className="font-bold underline">{t.viewQr} →</span>
+                </span>
+              </div>
             </div>
+
+            {/* Feature 5: Recent Direct Retail Sale Indicator */}
+            {lastSoldBottle && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl p-2 rounded-xl bg-amber-200/80 border border-amber-300 shrink-0">🎉</span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <strong className="text-xs sm:text-sm font-bold text-amber-950">
+                        {t.recentSaleAlert}
+                      </strong>
+                      <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px]">
+                        {t.bottleSold}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-600 mt-0.5">
+                      {t.bottleId}: <strong className="font-mono text-stone-900">{lastSoldBottle.id}</strong> ({lastSoldBottle.size}) • {t.distributorBatchLabel}: <strong className="font-mono">{lastSoldBottle.distributorBatchId}</strong> • {t.qrStatus}: <strong className="text-rose-700">{t.qrInactive}</strong>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setDistributorTab('bottles')}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-xl text-xs transition-colors shrink-0 cursor-pointer self-start sm:self-center"
+                >
+                  {t.bottles} →
+                </button>
+              </div>
+            )}
 
             {/* Quick Action Hero Card: Group Supplies into Distributor Batch */}
             <div className="bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-6 sm:p-7 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -1314,6 +1533,15 @@ export const DistributorDashboard: React.FC = () => {
                         ✓ {batch.status}
                       </span>
                       <button
+                        type="button"
+                        onClick={() => handleOpenConvertModal(batch)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold text-xs shadow-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                        title={t.convertToBottles}
+                      >
+                        <span>🍾</span>
+                        <span>{t.convertToBottles}</span>
+                      </button>
+                      <button
                         onClick={() => handleOpenBatchTrace(batch)}
                         className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1"
                       >
@@ -1323,8 +1551,8 @@ export const DistributorDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 3 High-Level Metric Pills */}
-                  <div className="grid grid-cols-3 gap-3 text-center text-xs">
+                  {/* 4 High-Level Metric Pills (Including Bottles) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
                     <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
                       <span className="text-[10px] uppercase font-bold text-emerald-800 block">
                         {t.totalHoneyReceived}
@@ -1350,6 +1578,31 @@ export const DistributorDashboard: React.FC = () => {
                       <strong className="text-xl font-extrabold text-teal-950 font-serif">
                         {batch.beekeepersCount}
                       </strong>
+                    </div>
+
+                    {/* Bottles In Batch (Feature 1) */}
+                    <div
+                      onClick={() => {
+                        setBottleBatchFilter(batch.id);
+                        setDistributorTab('bottles');
+                      }}
+                      className="p-3 bg-amber-50/80 hover:bg-amber-100 rounded-2xl border-2 border-amber-300 transition-all cursor-pointer group flex flex-col justify-between"
+                      title={t.bottles}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold text-amber-900 block">
+                          {t.bottles}
+                        </span>
+                        <span className="text-xs group-hover:scale-110 transition-transform">🍾</span>
+                      </div>
+                      <div className="flex items-baseline justify-between mt-1">
+                        <strong className="text-xl font-extrabold text-amber-950 font-serif">
+                          {bottles.filter((b) => b.distributorBatchId === batch.id).length}
+                        </strong>
+                        <span className="text-[10px] font-bold text-emerald-800 hover:underline">
+                          {bottles.filter((b) => b.distributorBatchId === batch.id && b.status === 'Available').length} {t.bottleAvailable} →
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -1434,6 +1687,112 @@ export const DistributorDashboard: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* BOTTLES & QR CONTROLS (Requirement 1) */}
+                  <div className="space-y-2 pt-2 border-t border-stone-200">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
+                        <span className="text-sm">🍾</span>
+                        <span>{t.bottles} ({bottles.filter((b) => b.distributorBatchId === batch.id || b.distributorBatchId.replace('DB', 'D') === batch.id.replace('DB', 'D')).length})</span>
+                      </h4>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-stone-500 font-medium">
+                          {t.distributorBatchLabel}: <strong className="font-mono text-emerald-900">{batch.id}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenConvertModal(batch)}
+                          className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1 active:scale-95"
+                          title={t.convertToBottles}
+                        >
+                          <span>+ {t.convertToBottles}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {bottles
+                        .filter((b) => b.distributorBatchId === batch.id || b.distributorBatchId.replace('DB', 'D') === batch.id.replace('DB', 'D'))
+                        .map((b) => {
+                          const isSold = b.status === 'Sold';
+                          return (
+                            <div
+                              key={b.id}
+                              className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-2 text-xs shadow-2xs ${
+                                isSold
+                                  ? 'bg-rose-50/50 border-rose-200 text-rose-950'
+                                  : 'bg-stone-50 border-stone-200 text-stone-800 hover:border-amber-300'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <strong className="font-mono font-extrabold text-stone-900 text-sm">
+                                    {b.id}
+                                  </strong>
+                                  <span className="text-stone-400 font-bold">•</span>
+                                  <span className="text-stone-600 font-medium">
+                                    {b.size}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-1">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                      isSold
+                                        ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                        : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    }`}
+                                  >
+                                    {isSold ? t.bottleSold : t.bottleAvailable}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0 flex items-center gap-1.5">
+                                <button
+                                  onClick={() => setSelectedBottleForDetails(b)}
+                                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 font-bold text-[11px] border border-stone-300 flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                                  title={t.distributorBottleDetails}
+                                >
+                                  <span>🔍</span>
+                                  <span>{t.openBottleDetails}</span>
+                                </button>
+
+                                {isSold ? (
+                                  <button
+                                    onClick={() => setSelectedBottleForQr(b)}
+                                    className="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] border border-stone-300 flex items-center gap-1 transition-colors cursor-pointer"
+                                    title={t.qrInactive}
+                                  >
+                                    <Lock className="w-3 h-3 text-stone-500" />
+                                    <span>{t.qrInactive.split(' ')[0]}</span>
+                                  </button>
+                                ) : !b.qrGenerated ? (
+                                  <button
+                                    onClick={() => {
+                                      generateBottleQr(b.id);
+                                      const updated = { ...b, qrGenerated: true };
+                                      setSelectedBottleForQr(updated);
+                                    }}
+                                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold text-[11px] shadow-xs flex items-center gap-1 transition-all cursor-pointer"
+                                  >
+                                    <QrCode className="w-3 h-3" />
+                                    <span>{t.generateQr}</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => setSelectedBottleForQr(b)}
+                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                                  >
+                                    <QrCode className="w-3 h-3 text-emerald-700" />
+                                    <span>{t.viewQr}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+
                   {/* Notes & Destination */}
                   <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs flex flex-col sm:flex-row justify-between gap-2 text-stone-600">
                     <p>
@@ -1446,6 +1805,276 @@ export const DistributorDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* VIEW 4.5: BOTTLE INVENTORY & QR TRACEABILITY MANAGEMENT (Feature 1 & 5)   */}
+        {/* ========================================================================= */}
+        {distributorTab === 'bottles' && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Supabase Disconnected Warning Banner */}
+            {!isSupabaseConfigured() && (
+              <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-400 text-amber-950 text-xs flex items-start gap-3 shadow-xs">
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <strong className="block text-sm font-bold text-amber-950">
+                    ⚠️ Supabase not connected. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+                  </strong>
+                  <p className="text-xs text-stone-700 leading-relaxed">
+                    Cross-device synchronization requires connecting to your Supabase project. Replace placeholder values in <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">.env</code> with your project credentials and run <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono">supabase_schema.sql</code> in your Supabase SQL Editor.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Header & Stats Banner */}
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl p-2 rounded-2xl bg-amber-100 border border-amber-300">🍾</span>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-amber-950 font-serif">
+                      {t.bottlesManagementTitle}
+                    </h2>
+                    <p className="text-xs text-stone-500">
+                      {t.bottlesManagementDesc}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Summary Counts */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-center min-w-[90px]">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">{t.totalBottles}</span>
+                  <span className="text-lg font-extrabold text-stone-900 font-serif">{bottles.length}</span>
+                </div>
+                <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center min-w-[90px]">
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">{t.bottlesAvailable}</span>
+                  <span className="text-lg font-extrabold text-emerald-900 font-serif">{availableBottlesCount}</span>
+                </div>
+                <div className="px-3.5 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-center min-w-[90px]">
+                  <span className="text-[10px] uppercase font-bold text-rose-700 block">{t.bottlesSold}</span>
+                  <span className="text-lg font-extrabold text-rose-900 font-serif">{soldBottlesCount}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refreshBottles()}
+                  disabled={isSyncingBottles}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-60 shrink-0"
+                  title="Synchronize bottle status with cloud database"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-amber-700 ${isSyncingBottles ? 'animate-spin' : ''}`} />
+                  <span>{isSyncingBottles ? 'Syncing...' : 'Sync Live'}</span>
+                </button>
+                {distributorBatches.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetBatch = distributorBatches.find((b) => b.id === bottleBatchFilter) || distributorBatches[0];
+                      handleOpenConvertModal(targetBatch);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 text-xs font-black transition-all shadow-xs cursor-pointer active:scale-95 shrink-0"
+                    title={t.convertToBottles}
+                  >
+                    <span>🍾</span>
+                    <span>{t.convertToBottles}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Filter Controls Bar */}
+            <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              {/* Batch Filter */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-stone-600 shrink-0">{t.filterByBatch}:</span>
+                <select
+                  value={bottleBatchFilter}
+                  onChange={(e) => setBottleBatchFilter(e.target.value)}
+                  className="text-xs py-1.5 px-3 rounded-xl border border-stone-300 bg-stone-50 text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                >
+                  <option value="all">{t.allBatches} ({bottles.length})</option>
+                  {distributorBatches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.id} - {b.name} ({bottles.filter((bt) => bt.distributorBatchId === b.id).length} {t.bottles})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                <button
+                  onClick={() => setBottleStatusFilter('all')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    bottleStatusFilter === 'all'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  {t.filterAll} ({bottles.length})
+                </button>
+                <button
+                  onClick={() => setBottleStatusFilter('Available')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    bottleStatusFilter === 'Available'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  ✓ {t.bottleAvailable} ({availableBottlesCount})
+                </button>
+                <button
+                  onClick={() => setBottleStatusFilter('Sold')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    bottleStatusFilter === 'Sold'
+                      ? 'bg-rose-600 text-white shadow-xs'
+                      : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+                  }`}
+                >
+                  🏷️ {t.bottleSold} ({soldBottlesCount})
+                </button>
+              </div>
+            </div>
+
+            {/* Bottles Grid */}
+            {filteredBottles.length === 0 ? (
+              <div className="bg-white rounded-3xl p-12 text-center border border-dashed border-stone-300">
+                <span className="text-4xl block mb-2">🍾</span>
+                <p className="text-sm font-bold text-stone-600">{t.bottles}: 0</p>
+                <p className="text-xs text-stone-400 mt-1">({t.filterAll})</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredBottles.map((b) => {
+                  const isSold = b.status === 'Sold';
+                  return (
+                    <div
+                      key={b.id}
+                      className={`bg-white rounded-3xl p-5 border-2 transition-all flex flex-col justify-between space-y-4 shadow-xs hover:shadow-md ${
+                        isSold
+                          ? 'border-rose-200/80 bg-gradient-to-br from-white to-rose-50/20'
+                          : 'border-emerald-200 hover:border-emerald-300'
+                      }`}
+                    >
+                      {/* Top Row: Bottle ID + Status Badge */}
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-9 h-9 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-lg shrink-0">
+                              🍾
+                            </span>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <strong className="font-mono text-base font-extrabold text-amber-950">
+                                  {b.id}
+                                </strong>
+                                <span className="text-xs text-stone-500 font-bold">
+                                  ({b.size})
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-stone-500 flex items-center gap-1">
+                                <span>{t.distributorBatchLabel}:</span>
+                                <strong className="font-mono text-emerald-900">{b.distributorBatchId}</strong>
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Status Badge */}
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 ${
+                              isSold
+                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            }`}
+                          >
+                            {isSold ? `🏷️ ${t.bottleSold}` : `✓ ${t.bottleAvailable}`}
+                          </span>
+                        </div>
+
+                        {/* Price & Sold Timestamp Info */}
+                        <div className="mt-3 p-2.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs flex items-center justify-between">
+                          <span className="text-stone-500 font-medium">
+                            {t.unitPrice}: <strong className="text-stone-900 font-mono text-sm">₹{b.price}</strong>
+                          </span>
+                          {isSold ? (
+                            <span className="text-[10px] text-rose-700 font-bold truncate max-w-[150px]">
+                              {b.soldAt || 'Purchased'}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-emerald-700 font-bold">
+                              Ready for Retail
+                            </span>
+                          )}
+                        </div>
+
+                        {/* QR Code Status Indicator */}
+                        <div className="mt-2.5 flex items-center justify-between text-xs px-1">
+                          <span className="text-[11px] text-stone-500 font-medium">
+                            {t.qrStatus}:
+                          </span>
+                          {b.qrGenerated ? (
+                            isSold ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">
+                                <Lock className="w-3 h-3 text-rose-600" />
+                                {t.qrInactive}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                {t.qrGenerated}
+                              </span>
+                            )
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-lg">
+                              <Radio className="w-3 h-3 text-stone-400" />
+                              {t.qrNotGenerated}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="pt-2 border-t border-stone-100 flex items-center gap-2">
+                        <button
+                          onClick={() => setSelectedBottleForDetails(b)}
+                          className="flex-1 py-2 px-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer border border-stone-300"
+                          title={t.distributorBottleDetails}
+                        >
+                          <span>🔍</span>
+                          <span>{t.openBottleDetails}</span>
+                        </button>
+
+                        {!b.qrGenerated ? (
+                          <button
+                            onClick={() => {
+                              generateBottleQr(b.id);
+                              const updated = { ...b, qrGenerated: true };
+                              setSelectedBottleForQr(updated);
+                            }}
+                            className="flex-1 py-2 px-2.5 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                          >
+                            <QrCode className="w-4 h-4 text-amber-950" />
+                            <span>{t.generateQr}</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setSelectedBottleForQr(b)}
+                            className="flex-1 py-2 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                            title={t.viewQr}
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>{t.viewQr}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1887,8 +2516,24 @@ export const DistributorDashboard: React.FC = () => {
               </span>
             </div>
 
+            {/* Primary Action: Convert to Bottles */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBatchSuccessModal(false);
+                  handleOpenConvertModal(createdBatch);
+                }}
+                className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-black text-sm rounded-2xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+              >
+                <span className="text-lg">🍾</span>
+                <span>{t.convertToBottles}</span>
+                <ArrowRight className="w-4 h-4 text-amber-900" />
+              </button>
+            </div>
+
             {/* Modal Actions */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -2043,6 +2688,660 @@ export const DistributorDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* DISTRIBUTOR-ONLY BOTTLE DETAILS MODAL (Requirement 1)                    */}
+      {/* ========================================================================= */}
+      {selectedBottleForDetails && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-emerald-300 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-xl bg-amber-100 text-amber-900 text-lg">🍾</span>
+                <div>
+                  <h3 className="text-base font-bold text-amber-950 font-serif">
+                    {t.distributorBottleDetails}
+                  </h3>
+                  <p className="text-[11px] text-stone-500">
+                    Distributor Operations
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedBottleForDetails(null)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm font-bold cursor-pointer"
+                title={t.close}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Required Distributor Bottle Details */}
+            <div className="space-y-3 bg-stone-50 p-4 rounded-2xl border border-stone-200 text-xs">
+              {/* Bottle ID */}
+              <div className="flex items-center justify-between py-1 border-b border-stone-200/70">
+                <span className="font-bold text-stone-500 uppercase text-[10px] tracking-wider">
+                  {t.bottleId}
+                </span>
+                <strong className="font-mono text-sm text-stone-900 font-extrabold bg-white px-2.5 py-0.5 rounded-lg border border-stone-300">
+                  {selectedBottleForDetails.id}
+                </strong>
+              </div>
+
+              {/* Distributor Batch ID */}
+              <div className="flex items-center justify-between py-1 border-b border-stone-200/70">
+                <span className="font-bold text-stone-500 uppercase text-[10px] tracking-wider">
+                  {t.distributorBatchLabel}
+                </span>
+                <strong className="font-mono text-sm text-emerald-900 font-extrabold">
+                  {selectedBottleForDetails.distributorBatchId}
+                </strong>
+              </div>
+
+              {/* Bottle Size */}
+              <div className="flex items-center justify-between py-1 border-b border-stone-200/70">
+                <span className="font-bold text-stone-500 uppercase text-[10px] tracking-wider">
+                  {t.bottleSize}
+                </span>
+                <strong className="text-stone-800 font-bold">
+                  {selectedBottleForDetails.size}
+                </strong>
+              </div>
+
+              {/* Current Status: AVAILABLE or SOLD */}
+              <div className="flex items-center justify-between py-1 border-b border-stone-200/70">
+                <span className="font-bold text-stone-500 uppercase text-[10px] tracking-wider">
+                  {t.bottleStatus}
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1 ${
+                    selectedBottleForDetails.status === 'Sold'
+                      ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                      : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                  }`}
+                >
+                  {selectedBottleForDetails.status === 'Sold'
+                    ? `🏷️ ${t.bottleSold}`
+                    : `✓ ${t.bottleAvailable}`}
+                </span>
+              </div>
+
+              {/* QR Status */}
+              <div className="flex items-center justify-between py-1">
+                <span className="font-bold text-stone-500 uppercase text-[10px] tracking-wider">
+                  {t.qrStatus}
+                </span>
+                <span className="text-xs font-bold">
+                  {selectedBottleForDetails.qrGenerated ? (
+                    selectedBottleForDetails.status === 'Sold' ? (
+                      <span className="text-rose-700 flex items-center gap-1">
+                        <Lock className="w-3.5 h-3.5" />
+                        {t.qrInactive}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-800 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        {t.qrGenerated}
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-stone-500">{t.qrNotGenerated}</span>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Actions: Generate QR button / View QR, Close */}
+            <div className="space-y-2 pt-1">
+              {!selectedBottleForDetails.qrGenerated ? (
+                <button
+                  onClick={() => {
+                    generateBottleQr(selectedBottleForDetails.id);
+                    const updated = { ...selectedBottleForDetails, qrGenerated: true };
+                    setSelectedBottleForDetails(updated);
+                    setSelectedBottleForQr(updated);
+                  }}
+                  className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-2xl text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>{t.generateQr}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setSelectedBottleForQr(selectedBottleForDetails);
+                    setSelectedBottleForDetails(null);
+                  }}
+                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>{t.viewQr}</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => setSelectedBottleForDetails(null)}
+                className="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                {t.close}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* QR CODE PREVIEW & PRODUCTION EXPORT MODAL (Requirement 2)                 */}
+      {/* ========================================================================= */}
+      {selectedBottleForQr && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-emerald-300 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-xl bg-amber-100 text-amber-900 text-lg">🍾</span>
+                <div>
+                  <h3 className="text-base font-bold text-amber-950 font-serif">
+                    {selectedBottleForQr.id} ({selectedBottleForQr.size})
+                  </h3>
+                  <p className="text-[11px] text-stone-500">
+                    {t.distributorBatchLabel}: <strong className="font-mono text-emerald-900">{selectedBottleForQr.distributorBatchId}</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedBottleForQr(null)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm font-bold cursor-pointer"
+                title={t.closeQrModal}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* QR Status Alert */}
+            {selectedBottleForQr.status === 'Sold' ? (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2.5 text-xs">
+                <Lock className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-bold">{t.qrInactive}</strong>
+                  <p className="text-[11px] text-rose-700 mt-0.5">{t.qrInactiveDesc}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-start gap-2.5 text-xs">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-bold text-emerald-900">{t.qrGenerated}</strong>
+                  <p className="text-[11px] text-emerald-700 mt-0.5">{t.scanWithPhonePrompt}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Scannable SVG QR Code Card - Real Public Production Vercel URL */}
+            <div className="relative p-4 rounded-2xl bg-gradient-to-b from-stone-50 to-amber-50/50 border border-amber-200 flex flex-col items-center justify-center">
+              <div className={`p-3 bg-white rounded-2xl shadow-sm border border-stone-200 ${selectedBottleForQr.status === 'Sold' ? 'opacity-40 grayscale' : ''}`}>
+                <QrCodeSvg
+                  value={getBottleQrUrl(selectedBottleForQr.id)}
+                  size={200}
+                />
+              </div>
+
+              {selectedBottleForQr.status === 'Sold' && (
+                <div className="absolute inset-0 flex items-center justify-center p-4">
+                  <span className="px-4 py-2 bg-rose-900/90 text-white rounded-2xl font-black tracking-widest text-xs uppercase shadow-xl border-2 border-rose-300 rotate-[-8deg] flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    {t.bottleSold} / {t.qrInactive}
+                  </span>
+                </div>
+              )}
+
+              <span className="text-[11px] font-mono text-stone-500 font-bold mt-2">
+                ID: {selectedBottleForQr.id} • {selectedBottleForQr.size} • ₹{selectedBottleForQr.price}
+              </span>
+            </div>
+
+            {/* Public Vercel Link Copy Bar */}
+            <div className="flex items-center gap-1.5 p-2 rounded-xl bg-stone-100 border border-stone-200 text-xs">
+              <input
+                type="text"
+                readOnly
+                value={getBottleQrUrl(selectedBottleForQr.id)}
+                className="flex-1 bg-transparent font-mono text-[11px] text-stone-600 outline-none select-all truncate"
+              />
+              <button
+                onClick={() => {
+                  const url = getBottleQrUrl(selectedBottleForQr.id);
+                  navigator.clipboard?.writeText(url);
+                  setCopiedQrLinkId(selectedBottleForQr.id);
+                  setTimeout(() => setCopiedQrLinkId(null), 2500);
+                }}
+                className="px-2.5 py-1 bg-white hover:bg-stone-50 border border-stone-300 rounded-lg text-[11px] font-bold text-stone-700 transition-colors shrink-0 cursor-pointer"
+              >
+                {copiedQrLinkId === selectedBottleForQr.id ? t.linkCopied : t.copyQrLink}
+              </button>
+            </div>
+
+            {/* Distributor Close Button (No Customer UI) */}
+            <div className="pt-2">
+              <button
+                onClick={() => setSelectedBottleForQr(null)}
+                className="w-full py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-2xl text-xs transition-colors cursor-pointer"
+              >
+                {t.closeQrModal}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: CONVERT DISTRIBUTOR BATCH TO BOTTLES                               */}
+      {/* ========================================================================= */}
+      {convertModalOpen && selectedBatchForConvert && (() => {
+        const stats = getBatchBottleStats(selectedBatchForConvert);
+        const sizeKg = convertBottleSize === '1000ml' ? 1.0 : convertBottleSize === '250ml' ? 0.25 : 0.5;
+        const requiredKg = Math.round(convertQuantity * sizeKg * 100) / 100;
+        const remainingKg = Math.round((stats.availableKg - requiredKg) * 100) / 100;
+        const isOverCapacity = requiredKg > stats.availableKg;
+        const maxBottlesPossible = Math.max(0, Math.floor(stats.availableKg / sizeKg));
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border-2 border-amber-400 max-h-[92vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150 space-y-5">
+              
+              {/* Header */}
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-xl shrink-0">
+                    🍾
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold text-stone-900 font-serif">
+                      {t.convertBatchToBottlesTitle}
+                    </h3>
+                    <p className="text-xs text-stone-500">
+                      Batch <span className="font-mono font-bold text-emerald-900">#{selectedBatchForConvert.id}</span> • {selectedBatchForConvert.name}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConvertModalOpen(false);
+                    setConvertedBottlesResult(null);
+                  }}
+                  className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Batch Honey Capacity & Stats Banner */}
+              <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-center">
+                <div className="p-2 bg-white rounded-xl border border-stone-200">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                    {t.totalHoneyReceived}
+                  </span>
+                  <strong className="text-base sm:text-lg font-black text-stone-900 font-serif">
+                    {selectedBatchForConvert.totalHoneyKg} <span className="text-xs font-sans">kg</span>
+                  </strong>
+                </div>
+
+                <div className="p-2 bg-white rounded-xl border border-stone-200">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                    {t.alreadyBottled}
+                  </span>
+                  <strong className="text-base sm:text-lg font-black text-stone-700 font-serif">
+                    {stats.bottledKg} <span className="text-xs font-sans">kg</span>
+                  </strong>
+                  <span className="text-[10px] text-stone-400 block font-medium">({stats.bottledCount} {t.bottles})</span>
+                </div>
+
+                <div className="p-2 bg-emerald-50 rounded-xl border border-emerald-300">
+                  <span className="text-[10px] uppercase font-bold text-emerald-800 block">
+                    {t.availableHoneyInBatch}
+                  </span>
+                  <strong className="text-base sm:text-lg font-black text-emerald-950 font-serif">
+                    {stats.availableKg} <span className="text-xs font-sans">kg</span>
+                  </strong>
+                  <span className="text-[10px] text-emerald-700 block font-bold">Available</span>
+                </div>
+              </div>
+
+              {/* SUCCESS RESULT SCREEN */}
+              {convertedBottlesResult ? (
+                <div className="space-y-4 py-2 animate-in fade-in zoom-in-95 duration-200">
+                  <div className="text-center space-y-2 p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center text-3xl mx-auto shadow-inner">
+                      🎉
+                    </div>
+                    <h4 className="text-xl font-bold text-emerald-950 font-serif">
+                      {convertedBottlesResult.length} {t.bottles} Created Successfully!
+                    </h4>
+                    <p className="text-xs text-stone-600 max-w-md mx-auto">
+                      Assigned unique sequential IDs ({convertedBottlesResult[0]?.id} - {convertedBottlesResult[convertedBottlesResult.length - 1]?.id}), linked to Batch <strong className="font-mono text-emerald-900">#{selectedBatchForConvert.id}</strong>, with status <span className="font-bold text-emerald-700">AVAILABLE</span> and active QR codes.
+                    </p>
+                  </div>
+
+                  {/* Created Bottles List */}
+                  <div className="space-y-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-stone-500 block">
+                      Generated Bottles ({convertedBottlesResult.length}):
+                    </span>
+                    <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+                      {convertedBottlesResult.map((b) => (
+                        <div
+                          key={b.id}
+                          className="p-3 bg-white rounded-xl border border-stone-200 flex items-center justify-between shadow-2xs"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-xl">🍾</span>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <strong className="font-mono text-sm font-extrabold text-amber-950">
+                                  {b.id}
+                                </strong>
+                                <span className="text-xs font-bold text-stone-500">
+                                  ({b.size})
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-stone-400">
+                                Batch: <strong className="font-mono text-stone-600">{b.distributorBatchId}</strong> • ₹{b.price}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-300">
+                              ✓ {b.status}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConvertModalOpen(false);
+                                setSelectedBottleForQr(b);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <QrCode className="w-3 h-3 text-amber-700" />
+                              <span>{t.viewQr}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Post-Conversion Actions */}
+                  <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConvertModalOpen(false);
+                        setBottleBatchFilter(selectedBatchForConvert.id);
+                        setDistributorTab('bottles');
+                      }}
+                      className="py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <span>🍾</span>
+                      <span>View in Bottle Management</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConvertedBottlesResult(null);
+                        const freshStats = getBatchBottleStats(selectedBatchForConvert);
+                        const maxPossible = Math.floor(freshStats.availableKg / sizeKg);
+                        setConvertQuantity(maxPossible > 0 ? Math.min(10, maxPossible) : 1);
+                      }}
+                      className="py-3 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl transition-colors cursor-pointer text-center"
+                    >
+                      + Convert More Bottles
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* CONVERSION CONFIGURATION FORM */
+                <div className="space-y-4">
+                  {/* Select Batch Dropdown (if multiple batches exist) */}
+                  {distributorBatches.length > 1 && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-stone-700 block">
+                        {t.distributorBatchLabel}:
+                      </label>
+                      <select
+                        value={selectedBatchForConvert.id}
+                        onChange={(e) => {
+                          const found = distributorBatches.find((b) => b.id === e.target.value);
+                          if (found) {
+                            setSelectedBatchForConvert(found);
+                            const foundStats = getBatchBottleStats(found);
+                            const maxPossible = Math.floor(foundStats.availableKg / sizeKg);
+                            setConvertQuantity(maxPossible > 0 ? Math.min(10, maxPossible) : 1);
+                            setConvertError('');
+                          }
+                        }}
+                        className="w-full text-xs py-2 px-3 rounded-xl border border-stone-300 bg-stone-50 text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      >
+                        {distributorBatches.map((b) => {
+                          const st = getBatchBottleStats(b);
+                          return (
+                            <option key={b.id} value={b.id}>
+                              {b.id} - {b.name} ({st.availableKg} kg honey available)
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Step 1: Select Bottle Size */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-amber-700" />
+                      <span>{t.selectBottleSize}:</span>
+                    </label>
+
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {[
+                        { size: '250ml' as const, label: '250 ml', kg: '0.25 kg', price: '₹200', desc: 'Compact Jar' },
+                        { size: '500ml' as const, label: '500 ml', kg: '0.50 kg', price: '₹350', desc: 'Standard Bottle' },
+                        { size: '1000ml' as const, label: '1000 ml', kg: '1.00 kg', price: '₹680', desc: 'Family Pack' }
+                      ].map((opt) => {
+                        const isSelected = convertBottleSize === opt.size;
+                        return (
+                          <div
+                            key={opt.size}
+                            onClick={() => {
+                              setConvertBottleSize(opt.size);
+                              const optKg = opt.size === '1000ml' ? 1.0 : opt.size === '250ml' ? 0.25 : 0.5;
+                              const maxPossible = Math.floor(stats.availableKg / optKg);
+                              if (convertQuantity > maxPossible && maxPossible > 0) {
+                                setConvertQuantity(maxPossible);
+                              }
+                            }}
+                            className={`p-3 rounded-2xl border-2 transition-all cursor-pointer text-center relative ${
+                              isSelected
+                                ? 'border-amber-500 bg-amber-50/80 shadow-xs'
+                                : 'border-stone-200 hover:border-stone-300 bg-white'
+                            }`}
+                          >
+                            {isSelected && (
+                              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-600 animate-pulse" />
+                            )}
+                            <span className="text-xl block mb-1">🍾</span>
+                            <strong className="text-sm font-bold text-stone-900 block font-serif">
+                              {opt.label}
+                            </strong>
+                            <span className="text-[11px] font-mono font-bold text-amber-800 block">
+                              {opt.kg}
+                            </span>
+                            <span className="text-[10px] text-stone-500 block mt-0.5">
+                              {opt.price} • {opt.desc}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Step 2: Enter Quantity */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                        <Scale className="w-3.5 h-3.5 text-amber-700" />
+                        <span>{t.bottleQuantity}:</span>
+                      </label>
+                      <span className="text-[11px] text-stone-500">
+                        Max capacity for {convertBottleSize}: <strong className="font-mono text-emerald-900">{maxBottlesPossible}</strong> bottles
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConvertQuantity(Math.max(1, convertQuantity - 1))}
+                        className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-lg flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        -
+                      </button>
+
+                      <input
+                        type="number"
+                        min="1"
+                        max={maxBottlesPossible > 0 ? maxBottlesPossible : 1}
+                        value={convertQuantity}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setConvertQuantity(isNaN(val) ? 0 : val);
+                        }}
+                        className="flex-1 text-center py-2.5 px-3 rounded-xl border-2 border-stone-300 font-serif font-extrabold text-lg text-stone-900 focus:outline-none focus:border-amber-500"
+                        placeholder="Quantity"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setConvertQuantity(convertQuantity + 1)}
+                        className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-lg flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    {/* Quick presets */}
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className="text-[10px] text-stone-400 font-bold uppercase">Presets:</span>
+                      {[1, 5, 10, 20].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setConvertQuantity(preset)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                            convertQuantity === preset
+                              ? 'bg-amber-100 border-amber-400 text-amber-900'
+                              : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                      {maxBottlesPossible > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setConvertQuantity(maxBottlesPossible)}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition-colors cursor-pointer ml-auto"
+                        >
+                          Max ({maxBottlesPossible})
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Step 3: Honey Quantity Validation Card */}
+                  <div
+                    className={`p-3.5 rounded-2xl border-2 transition-all text-xs space-y-2 ${
+                      isOverCapacity
+                        ? 'bg-rose-50 border-rose-300 text-rose-950'
+                        : 'bg-amber-50/70 border-amber-200 text-stone-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span className="flex items-center gap-1.5">
+                        <Scale className={`w-4 h-4 ${isOverCapacity ? 'text-rose-600' : 'text-amber-700'}`} />
+                        <span>Honey Volume Calculation:</span>
+                      </span>
+                      <span className="font-mono text-xs">
+                        {convertQuantity} bottles × {sizeKg} kg = <strong className="text-sm font-extrabold">{requiredKg} kg</strong>
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-stone-200/60">
+                      <div>
+                        <span className="text-stone-500 block">{t.availableHoneyInBatch}:</span>
+                        <strong className="font-mono font-bold text-stone-900">{stats.availableKg} kg</strong>
+                      </div>
+                      <div>
+                        <span className="text-stone-500 block">Remaining After Bottling:</span>
+                        <strong className={`font-mono font-bold ${isOverCapacity ? 'text-rose-600' : 'text-emerald-800'}`}>
+                          {remainingKg} kg
+                        </strong>
+                      </div>
+                    </div>
+
+                    {isOverCapacity && (
+                      <div className="flex items-center gap-1.5 text-rose-700 font-bold pt-1">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{t.exceedsAvailableHoney} (Available: {stats.availableKg} kg, Required: {requiredKg} kg)</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Error display */}
+                  {convertError && (
+                    <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
+                      <span>{convertError}</span>
+                    </div>
+                  )}
+
+                  {/* Submit Action */}
+                  <div className="pt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConvertModalOpen(false)}
+                      className="flex-1 py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-2xl text-xs transition-colors cursor-pointer"
+                    >
+                      {t.cancel}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isConverting || isOverCapacity || convertQuantity <= 0 || stats.availableKg <= 0}
+                      onClick={handleConvertBatchToBottles}
+                      className="flex-[2] py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-extrabold rounded-2xl text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                    >
+                      {isConverting ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin text-amber-950" />
+                          <span>Creating Bottles in Supabase...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4 text-amber-950" />
+                          <span>{t.createBottlesAction} ({convertQuantity})</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

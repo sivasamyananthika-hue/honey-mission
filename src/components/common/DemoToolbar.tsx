@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { RefreshCw, Play, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
 
 export const DemoToolbar: React.FC = () => {
-  const { role, setRole, replayLoading, resetAllData } = useAppState();
+  const { role, setRole, setActiveBottleId, replayLoading, resetAllData } = useAppState();
   const { currentLang, setLang, t } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
 
@@ -38,22 +38,22 @@ export const DemoToolbar: React.FC = () => {
             </button>
           </div>
 
-          {/* Quick Role Jump: Beekeeper, Distributor, KVIC */}
-          <div className="grid grid-cols-3 gap-1">
+          {/* Quick Role Jump: Beekeeper, Distributor, KVIC, Customer QR */}
+          <div className="grid grid-cols-4 gap-1">
             <button
               onClick={() => setRole('beekeeper')}
-              className={`px-2 py-1.5 rounded-lg text-center font-bold text-[11px] transition-colors cursor-pointer ${
+              className={`px-1.5 py-1.5 rounded-lg text-center font-bold text-[10px] transition-colors cursor-pointer truncate ${
                 role === 'beekeeper'
                   ? 'bg-amber-500 text-stone-950 shadow-xs'
                   : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
               }`}
             >
-              🐝 {t.roleBeekeeper}
+              🐝 {t.roleBeekeeper.split(' ')[0]}
             </button>
 
             <button
               onClick={() => setRole('distributor')}
-              className={`px-2 py-1.5 rounded-lg text-center font-bold text-[11px] transition-colors cursor-pointer ${
+              className={`px-1.5 py-1.5 rounded-lg text-center font-bold text-[10px] transition-colors cursor-pointer truncate ${
                 role === 'distributor' || role === 'middleman'
                   ? 'bg-emerald-500 text-stone-950 shadow-xs'
                   : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
@@ -64,13 +64,28 @@ export const DemoToolbar: React.FC = () => {
 
             <button
               onClick={() => setRole('kvic')}
-              className={`px-2 py-1.5 rounded-lg text-center font-bold text-[11px] transition-colors cursor-pointer ${
+              className={`px-1.5 py-1.5 rounded-lg text-center font-bold text-[10px] transition-colors cursor-pointer truncate ${
                 role === 'kvic'
                   ? 'bg-amber-500 text-stone-950 shadow-xs'
                   : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
               }`}
             >
               🏢 KVIC
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveBottleId(null);
+                setRole('customer');
+              }}
+              className={`px-1.5 py-1.5 rounded-lg text-center font-bold text-[10px] transition-colors cursor-pointer truncate ${
+                role === 'customer'
+                  ? 'bg-amber-400 text-stone-950 shadow-xs'
+                  : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+              }`}
+              title={t.roleCustomer}
+            >
+              🛍️ {t.roleCustomer.split(' ')[0]}
             </button>
           </div>
 
