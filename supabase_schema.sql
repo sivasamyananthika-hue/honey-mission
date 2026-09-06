@@ -25,33 +25,40 @@ CREATE TABLE IF NOT EXISTS public.bottles (
   sold_at TIMESTAMPTZ
 );
 
--- 2. Enable Row Level Security (RLS)
+-- 2. Grant schema and table-level permissions to API roles (anon, authenticated, service_role)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public.bottles TO anon, authenticated, service_role;
+
+-- 3. Enable Row Level Security (RLS)
 ALTER TABLE public.bottles ENABLE ROW LEVEL SECURITY;
 
--- 3. Policy: Public Read Access (Anyone with public anon key can read bottles)
+-- 4. Policy: Public Read Access (Anyone with public anon/auth key can read bottles)
 DROP POLICY IF EXISTS "Public can view bottles" ON public.bottles;
 CREATE POLICY "Public can view bottles" ON public.bottles
   FOR SELECT
   TO anon, authenticated
   USING (true);
 
--- 4. Policy: Direct Update for Purchasing (Only allow updating status from 'Available' to 'Sold')
-DROP POLICY IF EXISTS "Public can purchase available bottles" ON public.bottles;
-CREATE POLICY "Public can purchase available bottles" ON public.bottles
-  FOR UPDATE
-  TO anon, authenticated
-  USING (status = 'Available')
-  WITH CHECK (status = 'Sold');
-
--- 4b. Policy: Direct Insert for Creating Available Bottles
+-- 5. Policy: Create New Available Bottles (Distributor batch-to-bottles conversion)
+-- Allows inserting new bottles strictly with status = 'Available'
 DROP POLICY IF EXISTS "Public can create bottles" ON public.bottles;
 CREATE POLICY "Public can create bottles" ON public.bottles
   FOR INSERT
   TO anon, authenticated
   WITH CHECK (status = 'Available');
 
+-- 6. Policy: Update Available Bottles (Purchase flow or QR generation update)
+-- Allows updating bottles currently 'Available' to 'Sold' or updating QR flags
+DROP POLICY IF EXISTS "Public can update available bottles" ON public.bottles;
+DROP POLICY IF EXISTS "Public can purchase available bottles" ON public.bottles;
+CREATE POLICY "Public can update available bottles" ON public.bottles
+  FOR UPDATE
+  TO anon, authenticated
+  USING (status = 'Available')
+  WITH CHECK (status IN ('Available', 'Sold'));
 
--- 5. Atomic Purchase RPC Function (Guarantees safe atomic concurrency)
+
+-- 7. Atomic Purchase RPC Function (Guarantees safe atomic concurrency)
 CREATE OR REPLACE FUNCTION public.purchase_bottle(target_bottle_id TEXT)
 RETURNS json
 LANGUAGE plpgsql
@@ -93,7 +100,7 @@ $$;
 -- Grant execution rights on RPC function to anonymous users
 GRANT EXECUTE ON FUNCTION public.purchase_bottle(TEXT) TO anon, authenticated, service_role;
 
--- 5b. Atomic Batch Insert Function for Converting Batches to Bottles
+-- 8. Atomic Batch Insert Function for Converting Batches to Bottles
 CREATE OR REPLACE FUNCTION public.convert_batch_to_bottles(new_bottles_json JSONB)
 RETURNS json
 LANGUAGE plpgsql
@@ -135,10 +142,11 @@ BEGIN
 END;
 $$;
 
+-- Grant execution rights on RPC function to public roles
 GRANT EXECUTE ON FUNCTION public.convert_batch_to_bottles(JSONB) TO anon, authenticated, service_role;
 
 
--- 6. Enable Realtime Replication for public.bottles
+-- 9. Enable Realtime Replication for public.bottles
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -152,7 +160,7 @@ EXCEPTION
     NULL;
 END $$;
 
--- 7. Seed initial 6 bottles idempotently (1 row per bottle)
+-- 10. Seed initial 6 bottles idempotently (1 row per bottle)
 INSERT INTO public.bottles (
   bottle_id, distributor_batch_id, size, status, price, beekeeper_id, hive_batch_id,
   moisture_level, c4_sugars, fssai_license, agmark_grade, lab_tested_by, hash_digest, qr_generated
