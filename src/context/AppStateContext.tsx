@@ -5,6 +5,8 @@ import {
   DistributorTab,
   MiddlemanTab,
   KvicTab,
+  LabTab,
+  AdminTab,
   Hive,
   BeekeeperBatch,
   HarvestRecord,
@@ -15,6 +17,8 @@ import {
   BeekeeperProfile,
   Notification,
   Bottle,
+  HoneyPurityTest,
+  AuthSession,
 } from '../types';
 import {
   INITIAL_HIVES,
@@ -27,16 +31,32 @@ import {
   INITIAL_BEEKEEPERS,
   INITIAL_NOTIFICATIONS,
   INITIAL_BOTTLES,
+  INITIAL_LAB_TESTS,
 } from '../data/mockData';
 import {
   fetchAllBottles,
   fetchBottleById,
   atomicPurchaseBottle,
   updateBottleQrGenerated,
+  generateBatchQrs,
   subscribeToBottleUpdates,
   createBottlesForBatch,
   CreateBottlesParams
 } from '../services/bottleDatabase';
+import {
+  fetchAllLabTests,
+  saveLabTestToDatabase,
+  subscribeToLabTestUpdates
+} from '../services/labDatabase';
+
+export const DEMO_STAFF_ACCOUNTS: Record<string, { role: 'beekeeper' | 'lab' | 'distributor' | 'kvic' | 'admin'; name: string }> = {
+  'beekeeper@honeymission.demo': { role: 'beekeeper', name: 'Ramesh (Ravi Kumar)' },
+  'lab@honeymission.demo': { role: 'lab', name: 'Dr. S. K. Narayanan (Chief Chemist)' },
+  'distributor@honeymission.demo': { role: 'distributor', name: 'K. Soundararajan (Kongu Hub)' },
+  'kvic@honeymission.demo': { role: 'kvic', name: 'Dr. Ramanathan (KVIC Nodal Officer - Erode Cluster)' },
+  'admin@honeymission.demo': { role: 'admin', name: 'Director General (Honey Mission India - National Admin)' },
+};
+
 
 interface AppStateContextType {
   role: UserRole;
@@ -49,6 +69,15 @@ interface AppStateContextType {
   setMiddlemanTab: (tab: MiddlemanTab) => void;
   kvicTab: KvicTab;
   setKvicTab: (tab: KvicTab) => void;
+  labTab: LabTab;
+  setLabTab: (tab: LabTab) => void;
+  adminTab: AdminTab;
+  setAdminTab: (tab: AdminTab) => void;
+
+  // Auth & Session
+  authSession: AuthSession | null;
+  login: (email: string) => { success: boolean; role?: UserRole; error?: string };
+  logout: () => void;
 
   // Data State
   hives: Hive[];
@@ -62,6 +91,7 @@ interface AppStateContextType {
   beekeepers: BeekeeperProfile[];
   notifications: Notification[];
   bottles: Bottle[];
+  labTests: HoneyPurityTest[];
 
   // Active Selections
   selectedBatch: BeekeeperBatch | null;
@@ -74,6 +104,8 @@ interface AppStateContextType {
   setSelectedHive: (hive: Hive | null) => void;
   selectedBeekeeper: BeekeeperProfile | null;
   setSelectedBeekeeper: (beekeeper: BeekeeperProfile | null) => void;
+  selectedLabBatchId: string | null;
+  setSelectedLabBatchId: (id: string | null) => void;
   activeBottleId: string | null;
   setActiveBottleId: (bottleId: string | null) => void;
 
@@ -98,10 +130,14 @@ interface AppStateContextType {
     notes?: string;
   }) => DistributorBatch;
   generateBottleQr: (bottleId: string) => Promise<void>;
+  generateBatchQrs: (distributorBatchId: string) => Promise<{ success: boolean; updatedCount: number; error?: string }>;
+  getBatchQrStatus: (distributorBatchId: string) => { totalBottles: number; qrCount: number; isGenerated: boolean };
   buyBottle: (bottleId: string) => Promise<{ success: boolean; error?: string }>;
   refreshBottles: () => Promise<void>;
   convertBatchToBottles: (params: CreateBottlesParams) => Promise<{ success: boolean; createdBottles?: Bottle[]; error?: string }>;
   isSyncingBottles: boolean;
+  saveLabTest: (test: HoneyPurityTest) => Promise<{ success: boolean; test?: HoneyPurityTest; error?: string }>;
+  getLabTestForBatch: (batchId: string) => HoneyPurityTest | undefined;
   submitBoxRequest: (data: {
     boxesCount: number;
     boxType: string;
@@ -142,10 +178,22 @@ const getInitialBottleParam = (): string | null => {
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialBottleFromUrl = getInitialBottleParam();
-  const [role, setRole] = useState<UserRole>(() => (initialBottleFromUrl ? 'customer' : 'loading'));
+  const [role, setRole] = useState<UserRole>(() => (initialBottleFromUrl ? 'customer' : 'login'));
   const [beekeeperTab, setBeekeeperTab] = useState<BeekeeperTab>('dashboard');
   const [distributorTab, setDistributorTab] = useState<DistributorTab>('dashboard');
   const [kvicTab, setKvicTab] = useState<KvicTab>('dashboard');
+  const [labTab, setLabTab] = useState<LabTab>('overview');
+  const [adminTab, setAdminTab] = useState<AdminTab>('overview');
+
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = sessionStorage.getItem('honeychain_auth_session');
+        if (saved) return JSON.parse(saved);
+      } catch {}
+    }
+    return null;
+  });
 
   const [hives, setHives] = useState<Hive[]>(INITIAL_HIVES);
   const [batches, setBatches] = useState<BeekeeperBatch[]>(INITIAL_BATCHES);
@@ -157,8 +205,63 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [beekeepers] = useState<BeekeeperProfile[]>(INITIAL_BEEKEEPERS);
   const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
   const [bottles, setBottles] = useState<Bottle[]>(INITIAL_BOTTLES);
+  const [labTests, setLabTests] = useState<HoneyPurityTest[]>(INITIAL_LAB_TESTS);
   const [isSyncingBottles, setIsSyncingBottles] = useState(false);
   const [activeBottleId, setActiveBottleId] = useState<string | null>(initialBottleFromUrl);
+  const [selectedLabBatchId, setSelectedLabBatchId] = useState<string | null>(null);
+
+  // Protected Role Setter: protects staff routes from unauthenticated direct switches
+  const setRoleProtected = (newRole: UserRole) => {
+    if (
+      newRole === 'beekeeper' ||
+      newRole === 'lab' ||
+      newRole === 'distributor' ||
+      newRole === 'middleman' ||
+      newRole === 'kvic' ||
+      newRole === 'admin'
+    ) {
+      const targetStaffRole = newRole === 'middleman' ? 'distributor' : newRole;
+      if (!authSession || authSession.role !== targetStaffRole) {
+        setRole('login');
+        return;
+      }
+    }
+    setRole(newRole);
+  };
+
+  const login = (email: string): { success: boolean; role?: UserRole; error?: string } => {
+    const normalized = email.trim().toLowerCase();
+    const account = DEMO_STAFF_ACCOUNTS[normalized];
+    if (!account) {
+      return {
+        success: false,
+        error: 'Invalid staff email. Please use your authorized Honey Mission demo email.'
+      };
+    }
+
+    const session: AuthSession = {
+      isAuthenticated: true,
+      role: account.role,
+      email: normalized,
+      name: account.name
+    };
+
+    setAuthSession(session);
+    try {
+      sessionStorage.setItem('honeychain_auth_session', JSON.stringify(session));
+    } catch {}
+
+    setRole(account.role);
+    return { success: true, role: account.role };
+  };
+
+  const logout = () => {
+    setAuthSession(null);
+    try {
+      sessionStorage.removeItem('honeychain_auth_session');
+    } catch {}
+    setRole('login');
+  };
 
   // Subscribe to real-time bottle updates across all devices
   useEffect(() => {
@@ -178,6 +281,26 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubscribe();
     };
   }, []);
+
+  // Subscribe to real-time honey purity tests
+  useEffect(() => {
+    const unsubscribe = subscribeToLabTestUpdates((updatedTests) => {
+      if (Array.isArray(updatedTests) && updatedTests.length > 0) {
+        setLabTests(updatedTests);
+      }
+    });
+
+    fetchAllLabTests().then((latest) => {
+      if (Array.isArray(latest) && latest.length > 0) {
+        setLabTests(latest);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
 
   const refreshBottles = async () => {
     setIsSyncingBottles(true);
@@ -204,6 +327,42 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Generate Bottle QR in shared database
   const generateBottleQr = async (bottleId: string) => {
     await updateBottleQrGenerated(bottleId);
+  };
+
+  // Generate Batch QR in shared database for ALL bottles belonging to the batch
+  const generateBatchQrsAction = async (distributorBatchId: string) => {
+    const res = await generateBatchQrs(distributorBatchId);
+    if (res.success) {
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          type: 'success',
+          message: `🏷️ Generated & activated QR codes for all ${res.updatedCount} bottles in Batch #${distributorBatchId}.`,
+          timestamp: 'Just now',
+          read: false
+        },
+        ...prev
+      ]);
+    }
+    return res;
+  };
+
+  // Helper to compute batch QR status
+  const getBatchQrStatus = (distributorBatchId: string) => {
+    const cleanId = (distributorBatchId || '').trim();
+    const batchIds = [cleanId];
+    if (cleanId.startsWith('DB')) {
+      batchIds.push(cleanId.replace('DB', 'D'));
+    } else if (cleanId.startsWith('D')) {
+      batchIds.push(cleanId.replace('D', 'DB'));
+    }
+
+    const matchingBottles = bottles.filter((b) => batchIds.includes(b.distributorBatchId));
+    const totalBottles = matchingBottles.length;
+    const qrCount = matchingBottles.filter((b) => b.qrGenerated).length;
+    const isGenerated = totalBottles > 0 && qrCount === totalBottles;
+
+    return { totalBottles, qrCount, isGenerated };
   };
 
   // Customer Buys Bottle - Atomic cross-device execution
@@ -238,12 +397,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ): Promise<{ success: boolean; createdBottles?: Bottle[]; error?: string }> => {
     const result = await createBottlesForBatch(params);
     if (result.success && result.createdBottles) {
+      await refreshBottles();
       // Add notification in distributor alert feed
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
           type: 'success',
-          message: `🍾 Converted Batch #${params.distributorBatchId} into ${result.createdBottles!.length} bottles (${params.size}) with active QR codes.`,
+          message: `🍾 Generated ${result.createdBottles!.length} bottles (${params.size}) for Batch #${params.distributorBatchId}.`,
           timestamp: 'Just now',
           read: false
         },
@@ -583,6 +743,49 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ]);
   };
 
+  // Save Lab Test
+  const saveLabTest = async (
+    test: HoneyPurityTest
+  ): Promise<{ success: boolean; test?: HoneyPurityTest; error?: string }> => {
+    const res = await saveLabTestToDatabase(test);
+    if (res.success && res.test) {
+      setLabTests((prev) => {
+        const idx = prev.findIndex(
+          (t) => t.id === test.id || t.sampleId === test.sampleId || t.batchId === test.batchId
+        );
+        if (idx >= 0) {
+          const updated = [...prev];
+          updated[idx] = res.test!;
+          return updated;
+        }
+        return [res.test!, ...prev];
+      });
+
+      setNotifications((prev) => [
+        {
+          id: `notif-${Date.now()}`,
+          type: res.test!.overallStatus === 'PASS' ? 'success' : 'danger',
+          message: `🧪 Lab Purity Test for Batch #${test.batchId} saved: ${res.test!.overallStatus} (${res.test!.moisture} moisture).`,
+          timestamp: 'Just now',
+          read: false
+        },
+        ...prev
+      ]);
+    }
+    return res;
+  };
+
+  // Get Lab Test for Batch
+  const getLabTestForBatch = (batchId: string): HoneyPurityTest | undefined => {
+    if (!batchId) return undefined;
+    const normalized = batchId.trim().toUpperCase();
+    return labTests.find(
+      (t) =>
+        t.batchId.toUpperCase() === normalized ||
+        t.batchId.replace('DB', 'D').toUpperCase() === normalized.replace('DB', 'D')
+    );
+  };
+
   // Reject Box Request
   const rejectBoxRequest = (id: string) => {
     setBoxRequests((prev) => prev.filter((r) => r.id !== id));
@@ -610,6 +813,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setBoxRequests(INITIAL_BOX_REQUESTS);
     setNotifications(INITIAL_NOTIFICATIONS);
     setBottles(INITIAL_BOTTLES);
+    setLabTests(INITIAL_LAB_TESTS);
     setActiveBottleId(null);
   };
 
@@ -617,7 +821,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <AppStateContext.Provider
       value={{
         role,
-        setRole,
+        setRole: setRoleProtected,
         beekeeperTab,
         setBeekeeperTab,
         distributorTab,
@@ -626,6 +830,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setMiddlemanTab,
         kvicTab,
         setKvicTab,
+        labTab,
+        setLabTab,
+        adminTab,
+        setAdminTab,
+        authSession,
+        login,
+        logout,
         hives,
         batches,
         harvests,
@@ -637,6 +848,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         beekeepers,
         notifications,
         bottles,
+        labTests,
         activeBottleId,
         setActiveBottleId,
         selectedBatch,
@@ -649,16 +861,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedHive,
         selectedBeekeeper,
         setSelectedBeekeeper,
+        selectedLabBatchId,
+        setSelectedLabBatchId,
         addHive,
         createBatch,
         recordBatchHarvest,
         submitSupplyToSupplyChain,
         createDistributorBatch,
         generateBottleQr,
+        generateBatchQrs: generateBatchQrsAction,
+        getBatchQrStatus,
         buyBottle,
         refreshBottles,
         convertBatchToBottles,
         isSyncingBottles,
+        saveLabTest,
+        getLabTestForBatch,
         submitBoxRequest,
         approveBoxRequest,
         rejectBoxRequest,

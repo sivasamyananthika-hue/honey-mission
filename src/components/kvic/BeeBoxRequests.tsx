@@ -5,8 +5,13 @@ import { BeeBoxRequest } from '../../types';
 import { Check, X, Eye, CheckCircle2, Clock } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export const BeeBoxRequests: React.FC = () => {
-  const { boxRequests, approveBoxRequest, rejectBoxRequest } = useAppState();
+interface BeeBoxRequestsProps {
+  boxRequests?: BeeBoxRequest[];
+}
+
+export const BeeBoxRequests: React.FC<BeeBoxRequestsProps> = ({ boxRequests: propBoxRequests }) => {
+  const { boxRequests: appBoxRequests, approveBoxRequest, rejectBoxRequest } = useAppState();
+  const boxRequests = propBoxRequests || appBoxRequests;
   const { t } = useLanguage();
   const [selectedReq, setSelectedReq] = useState<BeeBoxRequest | null>(null);
   const [approvedToast, setApprovedToast] = useState<string | null>(null);

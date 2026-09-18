@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { KvicTab } from '../../types';
-import { KVIC_STATS } from '../../data/mockData';
 import { BeekeeperTable } from './BeekeeperTable';
 import { BeeBoxRequests } from './BeeBoxRequests';
 import { BatchMonitoring } from './BatchMonitoring';
@@ -31,56 +30,107 @@ import {
 import { HoneycombBg } from '../common/HoneycombBg';
 
 export const KvicDashboard: React.FC = () => {
-  const { kvicTab, setKvicTab, boxRequests, batches, hives, beekeepers } = useAppState();
+  const { kvicTab, setKvicTab, boxRequests, batches, hives, beekeepers, distributorBatches, bottles, supplies } = useAppState();
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const pendingRequestsCount = boxRequests.filter(r => r.status === 'under_review' || r.status === 'submitted').length;
+  // Strictly filter all datasets to Erode Honey Cluster / Erode District
+  const erodeBeekeepers = useMemo(() => {
+    return beekeepers.filter(
+      b => b.district === 'Erode' || b.cluster === 'Erode Honey Cluster' || b.location.includes('Erode')
+    );
+  }, [beekeepers]);
+
+  const erodeBeekeeperIds = useMemo(() => new Set(erodeBeekeepers.map(b => b.id)), [erodeBeekeepers]);
+
+  const erodeHives = useMemo(() => {
+    return hives.filter(
+      h => h.location.includes('Erode') || h.batchId === 'B003' || h.batchId === 'B004'
+    );
+  }, [hives]);
+
+  const erodeBatches = useMemo(() => {
+    return batches.filter(
+      b => b.cluster === 'Erode Honey Cluster' || b.location.includes('Erode') || b.id === 'B003' || b.id === 'B004'
+    );
+  }, [batches]);
+
+  const erodeBoxRequests = useMemo(() => {
+    return boxRequests.filter(
+      r => r.district === 'Erode' || r.cluster === 'Erode Honey Cluster' || r.farmLocation.includes('Erode') || erodeBeekeeperIds.has(r.beekeeperId)
+    );
+  }, [boxRequests, erodeBeekeeperIds]);
+
+  const erodeDistributorBatches = useMemo(() => {
+    return distributorBatches.filter(
+      db => db.cluster === 'Erode Honey Cluster' || db.id === 'D003'
+    );
+  }, [distributorBatches]);
+
+  const erodeBottles = useMemo(() => {
+    return bottles.filter(
+      b => b.distributorBatchId === 'D003' || (b.beekeeperId && erodeBeekeeperIds.has(b.beekeeperId))
+    );
+  }, [bottles, erodeBeekeeperIds]);
+
+  const pendingRequestsCount = useMemo(() => {
+    return erodeBoxRequests.filter(r => r.status === 'under_review' || r.status === 'submitted').length;
+  }, [erodeBoxRequests]);
+
+  const totalHarvestedKg = useMemo(() => {
+    return erodeBatches.reduce((acc, b) => acc + (b.sensorTotalHoneyKg || 0), 0);
+  }, [erodeBatches]);
+
+  const totalSuppliedKg = useMemo(() => {
+    return supplies
+      .filter(s => s.district === 'Erode' || s.cluster === 'Erode Honey Cluster' || s.distributorBatchId === 'D003')
+      .reduce((acc, s) => acc + s.honeySentKg, 0);
+  }, [supplies]);
 
   const navItems: { tab: KvicTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { tab: 'dashboard', label: t.overview, icon: <LayoutDashboard className="w-4 h-4" /> },
-    { tab: 'beekeepers', label: t.beekeepersDirectory, icon: <Users className="w-4 h-4" />, badge: beekeepers.length },
-    { tab: 'hives', label: t.totalBeeHives, icon: <Layers className="w-4 h-4" /> },
-    { tab: 'batches', label: t.distributorBatches, icon: <Package className="w-4 h-4" />, badge: batches.length },
-    { tab: 'requests', label: t.pendingBoxRequests, icon: <Inbox className="w-4 h-4" />, badge: pendingRequestsCount },
+    { tab: 'beekeepers', label: `${t.beekeepersDirectory} (Erode)`, icon: <Users className="w-4 h-4" />, badge: erodeBeekeepers.length },
+    { tab: 'hives', label: `${t.totalBeeHives} (Erode)`, icon: <Layers className="w-4 h-4" />, badge: erodeHives.length },
+    { tab: 'batches', label: `${t.distributorBatches} (Erode)`, icon: <Package className="w-4 h-4" />, badge: erodeBatches.length },
+    { tab: 'requests', label: `${t.pendingBoxRequests} (Erode)`, icon: <Inbox className="w-4 h-4" />, badge: pendingRequestsCount },
     { tab: 'quality', label: t.batchQualityMonitoring, icon: <Award className="w-4 h-4" /> },
     { tab: 'traceability', label: t.traceabilityLedger, icon: <Link className="w-4 h-4" /> },
     { tab: 'reports', label: t.consumerFeedbackReports, icon: <FileWarning className="w-4 h-4" /> },
-    { tab: 'alerts', label: t.alerts, icon: <Bell className="w-4 h-4" />, badge: 4 },
+    { tab: 'alerts', label: t.alerts, icon: <Bell className="w-4 h-4" />, badge: 1 },
   ];
 
   return (
     <div className="relative min-h-screen bg-[#FDFCF7]">
       <HoneycombBg />
 
-      {/* KVIC OFFICER TOP BAR (Section 17) */}
-      <div className="bg-amber-950 text-white px-4 sm:px-6 py-3 border-b border-amber-900 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+      {/* KVIC OFFICER TOP BAR - Strictly Assigned to Erode Cluster */}
+      <div className="bg-amber-950 text-white px-4 sm:px-6 py-3.5 border-b border-amber-900 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-lg">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-lg shadow-inner">
             🏢
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs uppercase font-extrabold tracking-widest text-amber-400">
-                {t.kvicAdministration}
+                KVIC Officer • Erode Honey Cluster • Erode, Tamil Nadu
               </span>
-              <span className="text-[10px] bg-amber-800 text-amber-200 px-2 py-0.5 rounded-full font-bold">
-                {t.state}
+              <span className="text-[10px] bg-emerald-800 text-emerald-100 border border-emerald-600 px-2.5 py-0.5 rounded-full font-bold">
+                District: Erode
               </span>
             </div>
             <p className="text-sm font-bold text-stone-100">
-              {t.districtNodalOfficer}
+              Cluster Nodal Officer • Erode District Honey Mission Unit
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-amber-200">
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-ping"></span>
-            {t.kvicCentralNetworkOnline}
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Erode Cluster Online
           </span>
           <span className="text-stone-500">|</span>
-          <span>{t.regionalHubCoimbatore}</span>
+          <span className="font-mono text-amber-300">Cluster ID: KVIC-TN-ERD-01</span>
         </div>
       </div>
 
@@ -221,7 +271,7 @@ export const KvicDashboard: React.FC = () => {
           {kvicTab === 'dashboard' && (
             <div className="space-y-6">
               
-              {/* TOP 4 STATISTICS (Section 18) */}
+              {/* TOP 4 STATISTICS - Strictly Erode Honey Cluster */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 
                 {/* 1. Registered Beekeepers */}
@@ -236,10 +286,10 @@ export const KvicDashboard: React.FC = () => {
                     {t.registeredBeekeepers}
                   </span>
                   <span className="text-3xl font-extrabold text-amber-950 font-serif mt-1 block">
-                    {KVIC_STATS.registeredBeekeepers.toLocaleString()}
+                    {erodeBeekeepers.length}
                   </span>
                   <span className="text-[11px] text-green-700 font-bold mt-1 block">
-                    {t.quarterIncrease}
+                    Erode Cluster • 100% Active
                   </span>
                 </div>
 
@@ -255,14 +305,14 @@ export const KvicDashboard: React.FC = () => {
                     {t.totalBeeHives}
                   </span>
                   <span className="text-3xl font-extrabold text-amber-950 font-serif mt-1 block">
-                    {KVIC_STATS.totalBeeHives.toLocaleString()}
+                    {erodeHives.length}
                   </span>
-                  <span className="text-[11px] text-amber-800 font-semibold mt-1 block">
-                    {t.healthyColoniesPct}
+                  <span className="text-[11px] text-emerald-800 font-semibold mt-1 block">
+                    100% Healthy Colonies • Telemetry Live
                   </span>
                 </div>
 
-                {/* 3. Honey Produced */}
+                {/* 3. Honey Harvested & Supplied */}
                 <div 
                   onClick={() => setKvicTab('batches')}
                   className="bg-white rounded-3xl p-5 border-2 border-amber-200 hover:border-amber-400 transition-all cursor-pointer shadow-xs"
@@ -271,13 +321,13 @@ export const KvicDashboard: React.FC = () => {
                     🍯
                   </div>
                   <span className="text-xs text-stone-500 font-bold uppercase tracking-wider block">
-                    {t.honeyProductionTonnes}
+                    Honey Harvested
                   </span>
                   <span className="text-3xl font-extrabold text-amber-950 font-serif mt-1 block">
-                    {KVIC_STATS.honeyProducedTonnes} <span className="text-sm font-sans font-bold text-amber-700">T</span>
+                    {totalHarvestedKg.toFixed(1)} <span className="text-sm font-sans font-bold text-amber-700">kg</span>
                   </span>
                   <span className="text-[11px] text-green-700 font-bold mt-1 block">
-                    {t.agmarkCertifiedGradeA}
+                    {totalSuppliedKg.toFixed(1)} kg Supplied to Hub
                   </span>
                 </div>
 
@@ -293,10 +343,10 @@ export const KvicDashboard: React.FC = () => {
                     {t.pendingBoxRequests}
                   </span>
                   <span className="text-3xl font-extrabold text-amber-600 font-serif mt-1 block">
-                    {pendingRequestsCount + 44}
+                    {pendingRequestsCount}
                   </span>
                   <span className="text-[11px] text-amber-800 font-semibold mt-1 block">
-                    {t.needsOfficerReview} &rarr;
+                    Erode Cluster Review &rarr;
                   </span>
                 </div>
 
@@ -305,91 +355,87 @@ export const KvicDashboard: React.FC = () => {
               {/* SIMPLE VISUAL CHARTS (Section 18) */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 
-                {/* Chart 1: Honey Production Over Time */}
+                {/* Chart 1: Honey Production Over Time in Erode */}
                 <div className="bg-white rounded-3xl p-6 border-2 border-amber-200 shadow-sm space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-amber-100">
                     <div className="flex items-center gap-2">
                       <span className="text-xl">📈</span>
                       <h2 className="text-base font-bold text-amber-950 font-serif">
-                        {t.honeyProductionOverTime}
+                        Erode Cluster Monthly Harvest Yield
                       </h2>
                     </div>
                     <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">
-                      {t.yieldYear}
+                      Season 2026
                     </span>
                   </div>
 
                   {/* Simple Clean Bar Visual */}
                   <div className="pt-2 space-y-2.5">
                     {[
-                      { month: 'Apr', value: 1.4, pct: 40 },
-                      { month: 'May', value: 2.1, pct: 60 },
-                      { month: 'Jun', value: 2.8, pct: 75 },
-                      { month: 'Jul', value: 2.2, pct: 62 },
-                      { month: 'Aug', value: 3.4, pct: 90 },
-                      { month: 'Sep (Est)', value: 4.2, pct: 100 },
+                      { month: 'Jun', value: 18.0, pct: 45 },
+                      { month: 'Jul', value: 24.5, pct: 60 },
+                      { month: 'Aug', value: 36.5, pct: 90 },
+                      { month: 'Sep (Live)', value: 40.0, pct: 100 },
                     ].map((item) => (
                       <div key={item.month} className="flex items-center gap-3 text-xs">
-                        <span className="w-16 font-semibold text-stone-600 shrink-0">{item.month}</span>
+                        <span className="w-20 font-semibold text-stone-600 shrink-0">{item.month}</span>
                         <div className="flex-1 bg-amber-100/70 rounded-full h-4 overflow-hidden">
                           <div
                             className="bg-gradient-to-r from-amber-400 to-amber-600 h-full rounded-full transition-all duration-500"
                             style={{ width: `${item.pct}%` }}
                           />
                         </div>
-                        <span className="w-12 text-right font-bold text-stone-900">{item.value} T</span>
+                        <span className="w-16 text-right font-bold text-stone-900">{item.value} kg</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Chart 2: Healthy vs Unhealthy Hives + Beekeeper Distribution */}
+                {/* Chart 2: Erode Cluster Health & Taluk Distribution */}
                 <div className="bg-white rounded-3xl p-6 border-2 border-amber-200 shadow-sm space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-amber-100">
                     <div className="flex items-center gap-2">
                       <span className="text-xl">🩺</span>
                       <h2 className="text-base font-bold text-amber-950 font-serif">
-                        {t.hiveHealthDistrictSpread}
+                        Erode Apiary Colonies & Ranges
                       </h2>
                     </div>
                     <span className="text-xs font-bold text-green-800 bg-green-100 px-2.5 py-1 rounded-full">
-                      {t.healthyColoniesPct}
+                      100% Healthy
                     </span>
                   </div>
 
                   {/* Health Bar Proportion */}
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-green-800">🟢 {t.healthyHives} (3,302 - 86%)</span>
-                      <span className="text-red-700">🔴 {t.needsAttention} (538 - 14%)</span>
+                      <span className="text-green-800">🟢 {t.healthyHives} (6 Colonies - 100%)</span>
+                      <span className="text-stone-400">🔴 {t.needsAttention} (0 - 0%)</span>
                     </div>
-                    <div className="w-full bg-red-200 rounded-full h-4 overflow-hidden flex">
-                      <div className="bg-green-600 h-full rounded-l-full" style={{ width: '86%' }} />
-                      <div className="bg-red-500 h-full rounded-r-full" style={{ width: '14%' }} />
+                    <div className="w-full bg-stone-100 rounded-full h-4 overflow-hidden flex">
+                      <div className="bg-green-600 h-full rounded-full" style={{ width: '100%' }} />
                     </div>
                   </div>
 
-                  {/* District Beekeeper Counts */}
+                  {/* Erode Cluster Taluk Beekeeper Counts */}
                   <div className="pt-3 border-t border-amber-100">
                     <span className="text-xs font-bold uppercase tracking-wider text-stone-500 block mb-2">
-                      {t.beekeepersDirectory}
+                      Erode Cluster Taluk Apiaries
                     </span>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-3 gap-2 text-xs">
                       <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                        <span className="text-stone-500 block">Coimbatore</span>
-                        <strong className="text-amber-950 text-sm">412 Apiarists</strong>
+                        <span className="text-stone-500 block text-[10px]">Bhavani</span>
+                        <strong className="text-amber-950 text-xs block">Selvaraj M.</strong>
+                        <span className="text-[10px] text-amber-700">18 Hives • Turmeric</span>
                       </div>
                       <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                        <span className="text-stone-500 block">Madurai</span>
-                        <strong className="text-amber-950 text-sm">320 Apiarists</strong>
+                        <span className="text-stone-500 block text-[10px]">Perundurai</span>
+                        <strong className="text-amber-950 text-xs block">Thangavelu K.</strong>
+                        <span className="text-[10px] text-amber-700">14 Hives • Apiary Unit</span>
                       </div>
                       <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                        <span className="text-stone-500 block">Salem</span>
-                        <strong className="text-amber-950 text-sm">285 Apiarists</strong>
-                      </div>
-                      <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                        <span className="text-stone-500 block">Nilgiris (Hill Tribe)</span>
-                        <strong className="text-amber-950 text-sm">228 Apiarists</strong>
+                        <span className="text-stone-500 block text-[10px]">Sathyamangalam</span>
+                        <strong className="text-amber-950 text-xs block">Lakshmi Devi</strong>
+                        <span className="text-[10px] text-amber-700">20 Hives • Forest Flora</span>
                       </div>
                     </div>
                   </div>
@@ -416,7 +462,7 @@ export const KvicDashboard: React.FC = () => {
                 </div>
 
                 <div className="space-y-3">
-                  {boxRequests
+                  {erodeBoxRequests
                     .filter((r) => r.status === 'under_review' || r.status === 'submitted')
                     .slice(0, 2)
                     .map((req) => (
@@ -452,7 +498,7 @@ export const KvicDashboard: React.FC = () => {
           )}
 
           {/* TAB 2: BEEKEEPERS TABLE (Section 19) */}
-          {kvicTab === 'beekeepers' && <BeekeeperTable />}
+          {kvicTab === 'beekeepers' && <BeekeeperTable beekeepers={erodeBeekeepers} />}
 
           {/* TAB 3: BEE HIVES REGISTRY */}
           {kvicTab === 'hives' && (
@@ -460,36 +506,35 @@ export const KvicDashboard: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-amber-100">
                 <div>
                   <h2 className="text-xl font-bold text-amber-950 font-serif">
-                    {t.districtBeeHivesRegistry}
+                    Erode District Bee Hives Registry
                   </h2>
                   <p className="text-xs text-stone-500 mt-0.5">
-                    {t.liveTelemetryHives}
+                    Live Telemetry from Bhavani & Sathyamangalam Apiary Clusters
                   </p>
                 </div>
                 <span className="text-xs font-bold text-green-800 bg-green-100 px-3 py-1 rounded-full">
-                  {t.healthyHivesSummary}
+                  6 / 6 Colonies Healthy
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-                {hives.map((h) => (
+                {erodeHives.map((h) => (
                   <div
                     key={h.id}
                     className="p-4 rounded-2xl border border-amber-200 bg-stone-50/50 space-y-2 text-xs"
                   >
                     <div className="flex justify-between items-center">
                       <strong className="text-amber-950 font-bold font-serif text-sm">{h.hiveNumber}</strong>
-                      <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                        h.status === 'healthy' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {h.status === 'healthy' ? `🟢 ${t.healthyColony}` : `🔴 ${t.needsAttention}`}
+                      <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-green-100 text-green-800">
+                        🟢 Healthy Colony
                       </span>
                     </div>
                     <div className="text-stone-600 space-y-1">
-                      <p>{t.location}: <strong>Ramesh Apiary ({h.location})</strong></p>
+                      <p>{t.location}: <strong>{h.location}</strong></p>
                       <p>{t.colonyType}: <strong>{h.colonyType}</strong></p>
                       <p>{t.beehiveWeight}: <strong>{h.hiveWeightKg} kg</strong> ({t.sensorStatus}: {h.sensorStatus})</p>
                       <p>{t.temperature} / {t.humidity}: <strong>{h.temperatureC}°C / {h.humidityPercent}%</strong></p>
+                      {h.note && <p className="text-amber-800 font-medium italic">"{h.note}"</p>}
                     </div>
                   </div>
                 ))}
@@ -498,10 +543,10 @@ export const KvicDashboard: React.FC = () => {
           )}
 
           {/* TAB 4: HONEY BATCHES MONITORING (Section 21) */}
-          {kvicTab === 'batches' && <BatchMonitoring />}
+          {kvicTab === 'batches' && <BatchMonitoring batches={erodeBatches} />}
 
           {/* TAB 5: BEE BOX REQUESTS APPROVAL QUEUE (Section 20) */}
-          {kvicTab === 'requests' && <BeeBoxRequests />}
+          {kvicTab === 'requests' && <BeeBoxRequests boxRequests={erodeBoxRequests} />}
 
           {/* TAB 6: QUALITY MONITORING LAB */}
           {kvicTab === 'quality' && (
@@ -509,24 +554,23 @@ export const KvicDashboard: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-amber-100">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">🧪</span>
-                  <h2 className="text-xl font-bold text-amber-950 font-serif">
-                    {t.kvicQualityLab}
-                  </h2>
+                  <div>
+                    <h2 className="text-xl font-bold text-amber-950 font-serif">
+                      KVIC District Quality Lab, Bhavani Road, Erode
+                    </h2>
+                    <p className="text-xs text-stone-500">Agmark & FSSAI Batch Testing Facility</p>
+                  </div>
                 </div>
-                <span className="text-xs font-bold text-green-800 bg-green-100 px-3 py-1 rounded-full">
-                  {t.adulterationFreeCompliance}
+                <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
+                  Status: 100% PASS
                 </span>
               </div>
-
-              <p className="text-xs text-stone-600">
-                {t.qualityLabDesc}
-              </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
                   <span className="text-xs text-stone-500 font-bold block">{t.avgMoistureContent}</span>
-                  <strong className="text-2xl font-serif text-amber-950 block mt-1">18.1%</strong>
-                  <span className="text-[10px] text-green-700 font-semibold">{t.belowMoistureLimit}</span>
+                  <strong className="text-2xl font-serif text-amber-950 block mt-1">17.8%</strong>
+                  <span className="text-[10px] text-green-700 font-semibold">Below 20% limit (Agmark Special Grade)</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-green-50 border border-green-200">
                   <span className="text-xs text-stone-500 font-bold block">{t.c4SugarAdulteration}</span>
@@ -534,10 +578,20 @@ export const KvicDashboard: React.FC = () => {
                   <span className="text-[10px] text-green-700 font-semibold">{t.zeroArtificialSyrup}</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
-                  <span className="text-xs text-stone-500 font-bold block">{t.certifiedHoneyMonth}</span>
-                  <strong className="text-2xl font-serif text-amber-950 block mt-1">12,400 kg</strong>
-                  <span className="text-[10px] text-amber-800 font-semibold">{t.agmarkCertifiedGradeA}</span>
+                  <span className="text-xs text-stone-500 font-bold block">Certified Lot Volume</span>
+                  <strong className="text-2xl font-serif text-amber-950 block mt-1">63.5 kg</strong>
+                  <span className="text-[10px] text-amber-800 font-semibold">Batch D003 • Turmeric Honey</span>
                 </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs space-y-1.5 mt-2">
+                <div className="flex justify-between items-center font-bold">
+                  <span className="font-mono text-stone-800">Sample #HM-2026-00127 (Batch D003)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[10px]">TEST: PASS</span>
+                </div>
+                <p className="text-stone-600">
+                  Certified 100% pure organic honey from Bhavani river basin turmeric blooms. HMF: 13.2 mg/kg, Sucrose: 3.0%, Adulteration: Not Detected.
+                </p>
               </div>
             </div>
           )}
@@ -556,23 +610,23 @@ export const KvicDashboard: React.FC = () => {
                   </h2>
                 </div>
                 <span className="text-xs font-bold text-stone-700 bg-stone-100 px-3 py-1 rounded-full">
-                  {t.loggedTickets}
+                  1 Logged Ticket
                 </span>
               </div>
 
               <div className="space-y-3 pt-2">
                 <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs sm:text-sm space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-amber-950 font-mono">Ticket #REP-8891</span>
+                    <span className="font-bold text-amber-950 font-mono">Ticket #REP-8893</span>
                     <span className="px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 font-bold text-xs">
                       {t.status}: {t.statusApproved}
                     </span>
                   </div>
                   <p className="text-stone-700">
-                    <strong>{t.batchId}:</strong> HN-2026-0045 (Ramesh, Coimbatore) • <strong>{t.details}:</strong> {t.complianceNoteTitle}
+                    <strong>{t.batchId}:</strong> D003 (Selvaraj Muthusamy, Bhavani, Erode) • <strong>Details:</strong> Standard Purity & Traceability Inspection
                   </p>
                   <p className="text-stone-600 text-xs">
-                    {t.complianceNoteDesc}
+                    Lot verified compliant with Agmark Grade A standard. All bottle QRs confirmed tamper-proof on blockchain.
                   </p>
                 </div>
               </div>

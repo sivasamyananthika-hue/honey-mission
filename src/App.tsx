@@ -3,9 +3,10 @@ import { AppStateProvider, useAppState } from './context/AppStateContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/common/Navbar';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
-import { DemoToolbar } from './components/common/DemoToolbar';
 import { LoadingScreen } from './components/loading/LoadingScreen';
 import { LandingPage } from './components/landing/LandingPage';
+import { LoginPage } from './components/auth/LoginPage';
+import { LabInchargeDashboard } from './components/lab/LabInchargeDashboard';
 import { BeekeeperDashboard } from './components/beekeeper/BeekeeperDashboard';
 import { HiveListPage } from './components/beekeeper/HiveListPage';
 import { HarvestFormModal } from './components/beekeeper/HarvestFormModal';
@@ -18,6 +19,7 @@ import { BeekeeperProfilePage } from './components/beekeeper/BeekeeperProfilePag
 import { BeekeeperTraceabilityPage } from './components/beekeeper/BeekeeperTraceabilityPage';
 import { DistributorDashboard } from './components/distributor/DistributorDashboard';
 import { KvicDashboard } from './components/kvic/KvicDashboard';
+import { AdminDashboard } from './components/admin/AdminDashboard';
 import { CustomerSection } from './components/customer/CustomerSection';
 
 const AppContent: React.FC = () => {
@@ -34,6 +36,12 @@ const AppContent: React.FC = () => {
       <div className="flex-1">
         {/* LANDING PAGE */}
         {role === 'landing' && <LandingPage />}
+
+        {/* STAFF AUTHENTICATION LOGIN PAGE */}
+        {role === 'login' && <LoginPage />}
+
+        {/* LAB INCHARGE QUALITY DASHBOARD */}
+        {role === 'lab' && <LabInchargeDashboard />}
 
         {/* BEEKEEPER VIEWS */}
         {role === 'beekeeper' && (
@@ -60,12 +68,12 @@ const AppContent: React.FC = () => {
         {/* KVIC OFFICER DASHBOARD */}
         {role === 'kvic' && <KvicDashboard />}
 
-        {/* CUSTOMER BOTTLE TRACEABILITY & PURCHASE FLOW */}
+        {/* NATIONAL ADMINISTRATOR (CENTRAL DIRECTORATE) */}
+        {role === 'admin' && <AdminDashboard />}
+
+        {/* CUSTOMER BOTTLE TRACEABILITY & PURCHASE FLOW (NO LOGIN REQUIRED) */}
         {role === 'customer' && <CustomerSection />}
       </div>
-
-      {/* Presentation Demo Toolbar */}
-      <DemoToolbar />
     </div>
   );
 };

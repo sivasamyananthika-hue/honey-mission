@@ -55,11 +55,14 @@ export const DistributorDashboard: React.FC = () => {
     submitSupplyToSupplyChain,
     bottles,
     generateBottleQr,
+    generateBatchQrs,
+    getBatchQrStatus,
     refreshBottles,
     convertBatchToBottles,
     isSyncingBottles,
     setActiveBottleId,
-    setRole
+    setRole,
+    getLabTestForBatch
   } = useAppState();
   const { t } = useLanguage();
 
@@ -69,6 +72,28 @@ export const DistributorDashboard: React.FC = () => {
   const [selectedBottleForQr, setSelectedBottleForQr] = useState<Bottle | null>(null);
   const [selectedBottleForDetails, setSelectedBottleForDetails] = useState<Bottle | null>(null);
   const [copiedQrLinkId, setCopiedQrLinkId] = useState<string | null>(null);
+
+  // Batch QR Preview & Print Modal State
+  const [selectedBatchForQrModal, setSelectedBatchForQrModal] = useState<DistributorBatch | null>(null);
+  const [selectedQrBatchId, setSelectedQrBatchId] = useState<string>('');
+  const [isGeneratingBatchQr, setIsGeneratingBatchQr] = useState<boolean>(false);
+
+  // Handle batch QR generation
+  const handleGenerateBatchQrs = async (batchId: string) => {
+    setIsGeneratingBatchQr(true);
+    try {
+      const res = await generateBatchQrs(batchId);
+      if (res.success) {
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          origin: { y: 0.6 }
+        });
+      }
+    } finally {
+      setIsGeneratingBatchQr(false);
+    }
+  };
 
   // Convert Batch to Bottles Modal State
   const [convertModalOpen, setConvertModalOpen] = useState(false);
@@ -104,7 +129,7 @@ export const DistributorDashboard: React.FC = () => {
     setConvertBottleSize('500ml');
     const stats = getBatchBottleStats(batch);
     const maxBottles = Math.floor(stats.availableKg / 0.5);
-    setConvertQuantity(maxBottles > 0 ? Math.min(10, maxBottles) : 1);
+    setConvertQuantity(maxBottles > 0 ? maxBottles : 1);
     setConvertError('');
     setConvertedBottlesResult(null);
     setConvertModalOpen(true);
@@ -531,6 +556,18 @@ export const DistributorDashboard: React.FC = () => {
             >
               {distributorBatches.length}
             </span>
+          </button>
+
+          <button
+            onClick={() => setDistributorTab('generate-qr')}
+            className={`py-2.5 px-3.5 font-bold text-xs sm:text-sm rounded-2xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              distributorTab === 'generate-qr'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-stone-600 hover:bg-emerald-50 hover:text-emerald-900'
+            }`}
+          >
+            <span>📱</span>
+            <span>Generate QR</span>
           </button>
 
           <button
@@ -1507,7 +1544,9 @@ export const DistributorDashboard: React.FC = () => {
 
             {/* List of Distributor Batches */}
             <div className="space-y-4">
-              {distributorBatches.map((batch) => (
+              {distributorBatches.map((batch) => {
+                const labTest = getLabTestForBatch(batch.id);
+                return (
                 <div
                   key={batch.id}
                   className="bg-white rounded-3xl p-6 border-2 border-emerald-200 shadow-xs hover:border-emerald-300 transition-all space-y-5"
@@ -1528,10 +1567,23 @@ export const DistributorDashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {labTest ? (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>Lab Test Completed • {labTest.overallStatus}</span>
+                        </span>
+                      ) : (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-amber-700" />
+                          <span>Lab Test Pending</span>
+                        </span>
+                      )}
+
                       <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300">
                         ✓ {batch.status}
                       </span>
+
                       <button
                         type="button"
                         onClick={() => handleOpenConvertModal(batch)}
@@ -1605,6 +1657,49 @@ export const DistributorDashboard: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* Lab Test Parameters Card */}
+                  {labTest ? (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-emerald-950 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                          <span>🔬</span>
+                          <span>Government Lab Purity Endorsement • Sample {labTest.sampleId}</span>
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-800">
+                          Tested: {labTest.testedDate} • {labTest.testedBy}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-1">
+                        <div className="p-2 rounded-xl bg-white border border-emerald-100">
+                          <span className="text-stone-500 block text-[10px]">Moisture</span>
+                          <strong className="text-stone-900">{labTest.moisture}</strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-white border border-emerald-100">
+                          <span className="text-stone-500 block text-[10px]">HMF</span>
+                          <strong className="text-stone-900">{labTest.hmf}</strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-white border border-emerald-100">
+                          <span className="text-stone-500 block text-[10px]">Sucrose</span>
+                          <strong className="text-stone-900">{labTest.sucrose}</strong>
+                        </div>
+                        <div className="p-2 rounded-xl bg-white border border-emerald-100">
+                          <span className="text-stone-500 block text-[10px]">Adulteration</span>
+                          <strong className="text-emerald-700 font-bold">{labTest.adulteration}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-amber-950">
+                        <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+                        <span>Lab Purity Test Pending. Honey lot submitted to Central Quality Lab, Erode.</span>
+                      </div>
+                      <span className="text-[10px] font-bold text-amber-800 bg-amber-200/60 px-2.5 py-0.5 rounded-full">
+                        Awaiting Purity Report
+                      </span>
+                    </div>
+                  )}
 
                   {/* Source Breakdown Table (User Requirement 2 & 8) */}
                   <div className="space-y-2">
@@ -1766,17 +1861,9 @@ export const DistributorDashboard: React.FC = () => {
                                     <span>{t.qrInactive.split(' ')[0]}</span>
                                   </button>
                                 ) : !b.qrGenerated ? (
-                                  <button
-                                    onClick={() => {
-                                      generateBottleQr(b.id);
-                                      const updated = { ...b, qrGenerated: true };
-                                      setSelectedBottleForQr(updated);
-                                    }}
-                                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold text-[11px] shadow-xs flex items-center gap-1 transition-all cursor-pointer"
-                                  >
-                                    <QrCode className="w-3 h-3" />
-                                    <span>{t.generateQr}</span>
-                                  </button>
+                                  <span className="px-2.5 py-1.5 rounded-xl bg-stone-100 text-stone-500 font-medium text-[11px] border border-stone-200">
+                                    QR Not Generated
+                                  </span>
                                 ) : (
                                   <button
                                     onClick={() => setSelectedBottleForQr(b)}
@@ -1803,10 +1890,395 @@ export const DistributorDashboard: React.FC = () => {
                     </span>
                   </div>
                 </div>
-              ))}
+              );
+            })}
             </div>
           </div>
         )}
+
+        {/* ========================================================================= */}
+        {/* VIEW 4.4: DEDICATED DISTRIBUTOR BATCH QR GENERATION & PRINTING            */}
+        {/* ========================================================================= */}
+        {distributorTab === 'generate-qr' && (() => {
+          const activeQrBatchId = selectedQrBatchId || distributorBatches[0]?.id || '';
+          const currentQrBatch = distributorBatches.find((b) => b.id === activeQrBatchId) || distributorBatches[0];
+          const stats = currentQrBatch ? getBatchBottleStats(currentQrBatch) : null;
+          const qrStats = currentQrBatch ? getBatchQrStatus(currentQrBatch.id) : null;
+          const batchBottles = stats ? stats.batchBottles : [];
+          const bottleSize = batchBottles[0]?.size || '500ml';
+
+          return (
+            <div className="space-y-6 animate-in fade-in duration-200">
+              {/* Print Isolation Styles */}
+              <style>{`
+                @media print {
+                  body * {
+                    visibility: hidden !important;
+                  }
+                  #printable-batch-qr-grid, #printable-batch-qr-grid * {
+                    visibility: visible !important;
+                  }
+                  #printable-batch-qr-grid {
+                    position: absolute !important;
+                    left: 0 !important;
+                    top: 0 !important;
+                    width: 100% !important;
+                    margin: 0 !important;
+                    padding: 16px !important;
+                    background: white !important;
+                  }
+                  .no-print {
+                    display: none !important;
+                  }
+                  .qr-card-print {
+                    page-break-inside: avoid !important;
+                    break-inside: avoid !important;
+                    border: 1.5px solid #222 !important;
+                    background: white !important;
+                    color: black !important;
+                    box-shadow: none !important;
+                  }
+                }
+              `}</style>
+
+              {/* Header */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+                    📱
+                  </div>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-amber-950 font-serif">
+                      Batch QR Code Generator & Labels
+                    </h2>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      Generate unique consumer-facing QR codes for all individual bottles in a Distributor Batch and print retail packaging labels
+                    </p>
+                  </div>
+                </div>
+
+                {distributorBatches.length > 0 && (
+                  <div className="flex items-center gap-2 self-start md:self-auto">
+                    <span className="text-xs font-bold text-stone-600">Select Batch:</span>
+                    <select
+                      value={activeQrBatchId}
+                      onChange={(e) => setSelectedQrBatchId(e.target.value)}
+                      className="text-xs py-2 px-3 rounded-xl border border-stone-300 bg-stone-50 text-stone-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                    >
+                      {distributorBatches.map((b) => {
+                        const bStats = getBatchBottleStats(b);
+                        const bQrStats = getBatchQrStatus(b.id);
+                        return (
+                          <option key={b.id} value={b.id}>
+                            #{b.id} — {b.totalHoneyKg} kg ({bStats.bottledCount} bottles • {bQrStats.isGenerated ? 'QR: GENERATED' : 'QR: NOT GENERATED'})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Batch Cards Grid Selector (Batch ID, Honey Quantity, Bottle Size, Bottle Count, QR Status) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Distributor Batches:
+                  </span>
+                  <span className="text-[11px] text-stone-400">
+                    Select a batch to generate or print bottle QR labels
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {distributorBatches.map((batch) => {
+                    const bStats = getBatchBottleStats(batch);
+                    const bQrStats = getBatchQrStatus(batch.id);
+                    const isSelected = batch.id === activeQrBatchId;
+                    const bBottleSize = bStats.batchBottles[0]?.size || (bStats.bottledCount > 0 ? `${Math.round((batch.totalHoneyKg * 1000) / bStats.bottledCount)}g` : '500ml');
+
+                    return (
+                      <div
+                        key={batch.id}
+                        onClick={() => setSelectedQrBatchId(batch.id)}
+                        className={`p-4 rounded-3xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                          isSelected
+                            ? 'border-emerald-600 bg-emerald-50/40 shadow-sm ring-2 ring-emerald-500/20'
+                            : 'border-stone-200 bg-white hover:border-emerald-300 shadow-xs'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-sm font-black px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-950 border border-emerald-300">
+                              #{batch.id}
+                            </span>
+                            <div>
+                              <h4 className="text-xs font-bold text-stone-900 line-clamp-1">{batch.name}</h4>
+                              <span className="text-[10px] text-stone-500">Hub: {batch.distributorName}</span>
+                            </div>
+                          </div>
+                          <span
+                            className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                              bQrStats.isGenerated
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                : 'bg-amber-100 text-amber-900 border-amber-300'
+                            }`}
+                          >
+                            {bQrStats.isGenerated ? '✓ GENERATED' : 'NOT GENERATED'}
+                          </span>
+                        </div>
+
+                        {/* Batch Summary Metrics */}
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                          <div className="p-2 rounded-xl bg-white border border-stone-200 shadow-2xs">
+                            <span className="text-[9px] uppercase font-bold text-stone-400 block">Honey</span>
+                            <strong className="font-mono text-xs font-bold text-stone-900">{batch.totalHoneyKg} kg</strong>
+                          </div>
+                          <div className="p-2 rounded-xl bg-white border border-stone-200 shadow-2xs">
+                            <span className="text-[9px] uppercase font-bold text-stone-400 block">Size</span>
+                            <strong className="text-xs font-bold text-stone-900">{bBottleSize}</strong>
+                          </div>
+                          <div className="p-2 rounded-xl bg-white border border-stone-200 shadow-2xs">
+                            <span className="text-[9px] uppercase font-bold text-stone-400 block">Bottles</span>
+                            <strong className="font-mono text-xs font-bold text-emerald-900">{bStats.bottledCount}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selected Batch Details & Action Area */}
+              {currentQrBatch && stats && qrStats && (
+                <div className="space-y-6">
+                  {/* Status Banner Card */}
+                  <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-200 shadow-xs space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-base font-black px-3 py-1 rounded-xl bg-emerald-100 text-emerald-950 border border-emerald-300">
+                            Distributor Batch #{currentQrBatch.id}
+                          </span>
+                          <span className="text-xs text-stone-500 font-bold">• {currentQrBatch.name}</span>
+                        </div>
+                        <p className="text-xs text-stone-500">
+                          Total Honey: <strong className="text-stone-800">{currentQrBatch.totalHoneyKg} kg</strong> • Bottled: <strong className="text-stone-800">{stats.bottledKg} kg ({stats.bottledCount} bottles)</strong>
+                        </p>
+                      </div>
+
+                      {/* Top Action Button */}
+                      <div>
+                        {batchBottles.length === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenConvertModal(currentQrBatch)}
+                            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                          >
+                            <span>🍾</span>
+                            <span>Convert Batch to Bottles First</span>
+                          </button>
+                        ) : !qrStats.isGenerated ? (
+                          <button
+                            type="button"
+                            disabled={isGeneratingBatchQr}
+                            onClick={() => handleGenerateBatchQrs(currentQrBatch.id)}
+                            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-black text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                          >
+                            <QrCode className="w-4 h-4 text-amber-950" />
+                            <span>{isGeneratingBatchQr ? 'Generating QR Codes...' : `Generate QR for Batch (${batchBottles.length} Bottles)`}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                          >
+                            <span>🖨️</span>
+                            <span>Print All QR Codes ({batchBottles.length} Labels)</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 4 Information Metric Cards */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                      <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
+                        <span className="text-[10px] uppercase font-bold text-stone-500 block">Distributor Batch</span>
+                        <strong className="font-mono text-sm font-black text-emerald-950">{currentQrBatch.id}</strong>
+                      </div>
+                      <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
+                        <span className="text-[10px] uppercase font-bold text-stone-500 block">Honey Quantity</span>
+                        <strong className="text-sm font-black text-stone-900">{currentQrBatch.totalHoneyKg} kg</strong>
+                      </div>
+                      <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
+                        <span className="text-[10px] uppercase font-bold text-stone-500 block">Bottle Size & Count</span>
+                        <strong className="text-sm font-black text-stone-900">{bottleSize} • {batchBottles.length} bottles</strong>
+                      </div>
+                      <div className={`p-3 rounded-2xl border ${qrStats.isGenerated ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}`}>
+                        <span className={`text-[10px] uppercase font-bold block ${qrStats.isGenerated ? 'text-emerald-800' : 'text-amber-800'}`}>
+                          QR Status
+                        </span>
+                        <strong className={`text-sm font-black ${qrStats.isGenerated ? 'text-emerald-900' : 'text-amber-900'}`}>
+                          {qrStats.isGenerated ? `GENERATED (${qrStats.qrCount}/${qrStats.totalBottles})` : 'NOT GENERATED'}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Empty state if 0 bottles converted */}
+                  {batchBottles.length === 0 && (
+                    <div className="p-8 rounded-3xl bg-white border-2 border-dashed border-stone-300 text-center space-y-4">
+                      <div className="w-16 h-16 rounded-3xl bg-amber-100 border-2 border-amber-300 text-3xl flex items-center justify-center mx-auto shadow-inner">
+                        🍾
+                      </div>
+                      <div className="max-w-md mx-auto space-y-1">
+                        <h3 className="text-lg font-bold text-amber-950 font-serif">
+                          No Bottles in Batch #{currentQrBatch.id}
+                        </h3>
+                        <p className="text-xs text-stone-600 leading-relaxed">
+                          This distributor batch has not been converted into retail bottles yet. Use the "Convert to Bottles" feature to divide the bulk honey into individual bottle units before generating QR codes.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenConvertModal(currentQrBatch)}
+                        className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs shadow-md transition-all inline-flex items-center gap-2 cursor-pointer active:scale-95"
+                      >
+                        <span>🍾</span>
+                        <span>Convert to Bottles</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* If NOT GENERATED: Informative Banner & Prominent Generate Button */}
+                  {batchBottles.length > 0 && !qrStats.isGenerated && (
+                    <div className="p-8 rounded-3xl bg-amber-50/70 border-2 border-dashed border-amber-300 text-center space-y-4">
+                      <div className="w-16 h-16 rounded-3xl bg-amber-100 border-2 border-amber-300 text-3xl flex items-center justify-center mx-auto shadow-inner">
+                        📱
+                      </div>
+                      <div className="max-w-md mx-auto space-y-1">
+                        <h3 className="text-lg font-bold text-amber-950 font-serif">
+                          QR Codes Not Generated Yet
+                        </h3>
+                        <p className="text-xs text-stone-600 leading-relaxed">
+                          Click below to generate unique consumer-facing QR codes for all <strong>{batchBottles.length} bottles</strong> in Batch #{currentQrBatch.id}. Each QR code allows instant customer verification and purchase.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isGeneratingBatchQr}
+                        onClick={() => handleGenerateBatchQrs(currentQrBatch.id)}
+                        className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-black text-sm shadow-md transition-all inline-flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                      >
+                        <QrCode className="w-4 h-4 text-amber-950" />
+                        <span>{isGeneratingBatchQr ? 'Generating QR Codes for Batch...' : 'Generate QR for Batch'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* If GENERATED: Clean Grid of All Bottle QR Codes */}
+                  {batchBottles.length > 0 && qrStats.isGenerated && (
+                    <div id="printable-batch-qr-grid" className="space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-stone-200">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-stone-700">
+                            Printable Bottle QR Labels ({batchBottles.length} Bottles)
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            QR Status: GENERATED
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 no-print">
+                          <span className="text-[11px] text-stone-500">
+                            Ready for adhesive label & packaging print
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                          >
+                            <span>🖨️</span>
+                            <span>Print All QR Codes</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Responsive & Multi-Page Printable Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 print:grid-cols-3 print:gap-4">
+                        {batchBottles.map((b) => {
+                          const qrUrl = getBottleQrUrl(b.id);
+                          const isSold = b.status === 'Sold';
+                          return (
+                            <div
+                              key={b.id}
+                              className="qr-card-print p-4 rounded-3xl bg-white border-2 border-stone-300 flex flex-col items-center justify-between text-center space-y-3 shadow-xs hover:border-emerald-400 transition-all"
+                            >
+                              {/* Label Header */}
+                              <div className="w-full flex items-center justify-between text-[10px] border-b border-stone-200 pb-1.5 font-bold text-stone-600">
+                                <span className="flex items-center gap-1">
+                                  <span>🍯</span>
+                                  <span>HONEY MISSION</span>
+                                </span>
+                                <span className="font-mono text-emerald-800 font-extrabold">{b.distributorBatchId}</span>
+                              </div>
+
+                              {/* Scannable QR Code SVG */}
+                              <div className="p-2.5 bg-white rounded-2xl border border-stone-200 shadow-2xs">
+                                <QrCodeSvg value={qrUrl} size={140} />
+                              </div>
+
+                              {/* Bottle Details */}
+                              <div className="w-full space-y-1">
+                                <strong className="font-mono text-base font-black text-stone-900 block leading-tight">
+                                  {b.id}
+                                </strong>
+                                <div className="flex items-center justify-center gap-2 text-xs text-stone-600 font-semibold">
+                                  <span>{b.size}</span>
+                                  <span>•</span>
+                                  <span className="font-mono font-bold text-amber-900">₹{b.price}</span>
+                                </div>
+                                <span className="text-[9px] text-stone-400 block tracking-tight">
+                                  Scan to verify purity & origin
+                                </span>
+                              </div>
+
+                              {/* Status Tag */}
+                              <span
+                                className={`w-full py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                                  isSold
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                }`}
+                              >
+                                {isSold ? 'SOLD' : 'AVAILABLE'}
+                              </span>
+
+                              {/* Quick Test Link Button (hidden on print) */}
+                              <div className="w-full pt-1.5 border-t border-stone-100 no-print">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveBottleId(b.id);
+                                    setRole('customer');
+                                  }}
+                                  className="w-full py-1 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold text-[10px] transition-colors cursor-pointer border border-amber-200 flex items-center justify-center gap-1"
+                                >
+                                  <ExternalLink className="w-3 h-3 text-amber-700" />
+                                  <span>Preview Customer Trace</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* ========================================================================= */}
         {/* VIEW 4.5: BOTTLE INVENTORY & QR TRACEABILITY MANAGEMENT (Feature 1 & 5)   */}
@@ -2048,17 +2520,9 @@ export const DistributorDashboard: React.FC = () => {
                         </button>
 
                         {!b.qrGenerated ? (
-                          <button
-                            onClick={() => {
-                              generateBottleQr(b.id);
-                              const updated = { ...b, qrGenerated: true };
-                              setSelectedBottleForQr(updated);
-                            }}
-                            className="flex-1 py-2 px-2.5 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                          >
-                            <QrCode className="w-4 h-4 text-amber-950" />
-                            <span>{t.generateQr}</span>
-                          </button>
+                          <span className="flex-1 py-2 px-2 bg-stone-100 text-stone-500 font-semibold rounded-xl text-[11px] flex items-center justify-center border border-stone-200 text-center">
+                            QR Not Generated
+                          </span>
                         ) : (
                           <button
                             onClick={() => setSelectedBottleForQr(b)}
@@ -2795,18 +3259,10 @@ export const DistributorDashboard: React.FC = () => {
             {/* Actions: Generate QR button / View QR, Close */}
             <div className="space-y-2 pt-1">
               {!selectedBottleForDetails.qrGenerated ? (
-                <button
-                  onClick={() => {
-                    generateBottleQr(selectedBottleForDetails.id);
-                    const updated = { ...selectedBottleForDetails, qrGenerated: true };
-                    setSelectedBottleForDetails(updated);
-                    setSelectedBottleForQr(updated);
-                  }}
-                  className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-2xl text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md"
-                >
-                  <QrCode className="w-4 h-4" />
-                  <span>{t.generateQr}</span>
-                </button>
+                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>QR codes are generated at the Distributor Batch level.</span>
+                </div>
               ) : (
                 <button
                   onClick={() => {
@@ -3020,7 +3476,7 @@ export const DistributorDashboard: React.FC = () => {
                       {convertedBottlesResult.length} {t.bottles} Created Successfully!
                     </h4>
                     <p className="text-xs text-stone-600 max-w-md mx-auto">
-                      Assigned unique sequential IDs ({convertedBottlesResult[0]?.id} - {convertedBottlesResult[convertedBottlesResult.length - 1]?.id}), linked to Batch <strong className="font-mono text-emerald-900">#{selectedBatchForConvert.id}</strong>, with status <span className="font-bold text-emerald-700">AVAILABLE</span> and active QR codes.
+                      Assigned unique sequential IDs ({convertedBottlesResult[0]?.id} - {convertedBottlesResult[convertedBottlesResult.length - 1]?.id}), linked to Batch <strong className="font-mono text-emerald-900">#{selectedBatchForConvert.id}</strong>, with status <span className="font-bold text-emerald-700">AVAILABLE</span>. QR codes are not yet generated — generate QR codes for this batch anytime in the dedicated <strong>Generate QR</strong> section.
                     </p>
                   </div>
 
@@ -3056,17 +3512,9 @@ export const DistributorDashboard: React.FC = () => {
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-300">
                               ✓ {b.status}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConvertModalOpen(false);
-                                setSelectedBottleForQr(b);
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                            >
-                              <QrCode className="w-3 h-3 text-amber-700" />
-                              <span>{t.viewQr}</span>
-                            </button>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-stone-100 text-stone-600 border border-stone-300">
+                              QR Pending
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -3159,9 +3607,7 @@ export const DistributorDashboard: React.FC = () => {
                               setConvertBottleSize(opt.size);
                               const optKg = opt.size === '1000ml' ? 1.0 : opt.size === '250ml' ? 0.25 : 0.5;
                               const maxPossible = Math.floor(stats.availableKg / optKg);
-                              if (convertQuantity > maxPossible && maxPossible > 0) {
-                                setConvertQuantity(maxPossible);
-                              }
+                              setConvertQuantity(maxPossible > 0 ? maxPossible : 1);
                             }}
                             className={`p-3 rounded-2xl border-2 transition-all cursor-pointer text-center relative ${
                               isSelected
@@ -3216,7 +3662,13 @@ export const DistributorDashboard: React.FC = () => {
                         value={convertQuantity}
                         onChange={(e) => {
                           const val = parseInt(e.target.value, 10);
-                          setConvertQuantity(isNaN(val) ? 0 : val);
+                          if (isNaN(val)) {
+                            setConvertQuantity(0);
+                          } else if (maxBottlesPossible > 0 && val > maxBottlesPossible) {
+                            setConvertQuantity(maxBottlesPossible);
+                          } else {
+                            setConvertQuantity(val);
+                          }
                         }}
                         className="flex-1 text-center py-2.5 px-3 rounded-xl border-2 border-stone-300 font-serif font-extrabold text-lg text-stone-900 focus:outline-none focus:border-amber-500"
                         placeholder="Quantity"
@@ -3224,8 +3676,9 @@ export const DistributorDashboard: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => setConvertQuantity(convertQuantity + 1)}
-                        className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-lg flex items-center justify-center cursor-pointer transition-colors"
+                        disabled={maxBottlesPossible > 0 && convertQuantity >= maxBottlesPossible}
+                        onClick={() => setConvertQuantity(Math.min(maxBottlesPossible, convertQuantity + 1))}
+                        className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-lg flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         +
                       </button>
@@ -3326,7 +3779,7 @@ export const DistributorDashboard: React.FC = () => {
                       {isConverting ? (
                         <>
                           <RefreshCw className="w-4 h-4 animate-spin text-amber-950" />
-                          <span>Creating Bottles in Supabase...</span>
+                          <span>Generating Bottles in Supabase...</span>
                         </>
                       ) : (
                         <>
@@ -3338,6 +3791,214 @@ export const DistributorDashboard: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ========================================================================= */}
+      {/* BATCH QR PREVIEW & PRINT MODAL                                            */}
+      {/* ========================================================================= */}
+      {selectedBatchForQrModal && (() => {
+        const batchBottles = bottles.filter(
+          (b) =>
+            b.distributorBatchId === selectedBatchForQrModal.id ||
+            b.distributorBatchId.replace('DB', 'D') === selectedBatchForQrModal.id.replace('DB', 'D')
+        );
+        const qrGeneratedCount = batchBottles.filter((b) => b.qrGenerated).length;
+        const bottleSize = batchBottles[0]?.size || '500 ml';
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+            {/* Embedded Print CSS */}
+            <style>{`
+              @media print {
+                body * {
+                  visibility: hidden !important;
+                }
+                #batch-qr-print-container, #batch-qr-print-container * {
+                  visibility: visible !important;
+                }
+                #batch-qr-print-container {
+                  position: absolute !important;
+                  left: 0 !important;
+                  top: 0 !important;
+                  width: 100% !important;
+                  margin: 0 !important;
+                  padding: 8mm !important;
+                  background: white !important;
+                  box-shadow: none !important;
+                  border: none !important;
+                  display: block !important;
+                }
+                .no-print {
+                  display: none !important;
+                }
+                .qr-card-print {
+                  break-inside: avoid !important;
+                  page-break-inside: avoid !important;
+                  border: 1.5px solid #1c1917 !important;
+                  background: white !important;
+                  color: black !important;
+                }
+              }
+            `}</style>
+
+            <div
+              id="batch-qr-print-container"
+              className="bg-white rounded-3xl max-w-5xl w-full p-5 sm:p-7 shadow-2xl border-2 border-emerald-300 max-h-[92vh] overflow-y-auto space-y-5 animate-in fade-in zoom-in-95 duration-150"
+            >
+              {/* Header (Action buttons hidden on print) */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl shadow-inner shrink-0">
+                    🏷️
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                        Batch #{selectedBatchForQrModal.id}
+                      </span>
+                      <span className="text-xs text-stone-500 font-bold">
+                        • {selectedBatchForQrModal.name}
+                      </span>
+                    </div>
+                    <h3 className="text-xl font-bold font-serif text-amber-950 mt-0.5">
+                      Batch QR Code Labels ({batchBottles.length} Bottles)
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 no-print self-end sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                  >
+                    <span>🖨️</span>
+                    <span>Print QR Codes</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBatchForQrModal(null)}
+                    className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-sm flex items-center justify-center transition-colors cursor-pointer"
+                    title="Close"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Batch Metadata Banner */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-center text-xs">
+                <div className="p-2 rounded-xl bg-white border border-stone-200">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Distributor Batch</span>
+                  <strong className="text-sm font-mono font-extrabold text-emerald-950">{selectedBatchForQrModal.id}</strong>
+                </div>
+                <div className="p-2 rounded-xl bg-white border border-stone-200">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Total Bottles</span>
+                  <strong className="text-sm font-extrabold text-stone-900">{batchBottles.length} bottles</strong>
+                </div>
+                <div className="p-2 rounded-xl bg-white border border-stone-200">
+                  <span className="text-[10px] uppercase font-bold text-stone-500 block">Bottle Size</span>
+                  <strong className="text-sm font-extrabold text-amber-950">{bottleSize}</strong>
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-300">
+                  <span className="text-[10px] uppercase font-bold text-emerald-800 block">QR Status</span>
+                  <strong className="text-sm font-extrabold text-emerald-900">
+                    Generated ({qrGeneratedCount}/{batchBottles.length})
+                  </strong>
+                </div>
+              </div>
+
+              {/* Printable Grid of All Bottle QR Codes */}
+              <div>
+                <div className="flex items-center justify-between pb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-600">
+                    Printable Bottle QR Labels:
+                  </span>
+                  <span className="text-[11px] text-stone-500 font-medium no-print">
+                    Print formatted for standard label sheets (3-4 columns)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                  {batchBottles.map((b) => {
+                    const qrUrl = getBottleQrUrl(b.id);
+                    return (
+                      <div
+                        key={b.id}
+                        className="qr-card-print p-3.5 rounded-2xl bg-white border-2 border-stone-300 flex flex-col items-center justify-between text-center space-y-2.5 shadow-2xs"
+                      >
+                        {/* Label Brand Header */}
+                        <div className="w-full flex items-center justify-between text-[10px] border-b border-stone-200 pb-1 font-bold text-stone-600">
+                          <span className="flex items-center gap-1">
+                            <span>🍯</span>
+                            <span>HONEY MISSION</span>
+                          </span>
+                          <span className="font-mono text-emerald-800">{b.distributorBatchId}</span>
+                        </div>
+
+                        {/* Scannable QR Code SVG */}
+                        <div className="p-2 bg-white rounded-xl border border-stone-200 shadow-2xs">
+                          <QrCodeSvg value={qrUrl} size={130} />
+                        </div>
+
+                        {/* Bottle Details */}
+                        <div className="w-full space-y-0.5">
+                          <strong className="font-mono text-base font-black text-stone-900 block leading-tight">
+                            {b.id}
+                          </strong>
+                          <div className="flex items-center justify-center gap-1.5 text-[11px] text-stone-600 font-semibold">
+                            <span>{b.size}</span>
+                            <span>•</span>
+                            <span className="font-mono font-bold text-amber-900">₹{b.price}</span>
+                          </div>
+                          <span className="text-[9px] text-stone-400 block tracking-tight">
+                            Scan to verify purity & origin
+                          </span>
+                        </div>
+
+                        {/* Status Tag */}
+                        <span
+                          className={`w-full py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${
+                            b.status === 'Sold'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          }`}
+                        >
+                          {b.status === 'Sold' ? 'SOLD' : 'AVAILABLE'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Modal Footer (Hidden on print) */}
+              <div className="pt-3 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 no-print">
+                <span className="text-xs text-stone-500">
+                  Each label connects to that bottle's individual traceability & purchase ledger.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBatchForQrModal(null)}
+                    className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors cursor-pointer"
+                  >
+                    Close Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🖨️</span>
+                    <span>Print All {batchBottles.length} QR Labels</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         );

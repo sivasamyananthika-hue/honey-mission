@@ -1,4 +1,14 @@
-export type UserRole = 'loading' | 'landing' | 'beekeeper' | 'distributor' | 'middleman' | 'kvic' | 'customer';
+export type UserRole =
+  | 'loading'
+  | 'landing'
+  | 'login'
+  | 'beekeeper'
+  | 'lab'
+  | 'distributor'
+  | 'middleman'
+  | 'kvic'
+  | 'admin'
+  | 'customer';
 
 export type BeekeeperTab =
   | 'dashboard'
@@ -12,11 +22,20 @@ export type BeekeeperTab =
   | 'requests-history'
   | 'profile';
 
+export type LabTab =
+  | 'overview'
+  | 'pending'
+  | 'completed'
+  | 'test-form'
+  | 'history'
+  | 'profile';
+
 export type DistributorTab =
   | 'dashboard'
   | 'supplies'
   | 'create-batch'
   | 'batches'
+  | 'generate-qr'
   | 'bottles'
   | 'traceability'
   | 'profile';
@@ -33,6 +52,42 @@ export type KvicTab =
   | 'traceability'
   | 'reports'
   | 'alerts';
+
+export type AdminTab =
+  | 'overview'
+  | 'beekeepers'
+  | 'hives'
+  | 'batches'
+  | 'supplies'
+  | 'distributors'
+  | 'bottles'
+  | 'quality'
+  | 'subsidies'
+  | 'traceability';
+
+export interface AuthSession {
+  isAuthenticated: boolean;
+  role: 'beekeeper' | 'lab' | 'distributor' | 'kvic' | 'admin';
+  email: string;
+  name: string;
+}
+
+export interface HoneyPurityTest {
+  id: string;
+  sampleId: string;
+  batchId: string;
+  testedDate: string;
+  moisture: string;
+  hmf: string;
+  sucrose: string;
+  adulteration: 'Not Detected' | 'Detected';
+  overallStatus: 'PASS' | 'FAIL';
+  testedBy: string;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 
 export type HiveHealth = 'healthy' | 'attention';
 
@@ -58,6 +113,7 @@ export interface BeekeeperBatch {
   name: string; // "Summer Batch 01"
   hiveIds: string[]; // ["H001", "H002", "H003", ...]
   location: string;
+  cluster?: string;
   creationDate: string;
   notes?: string;
   sensorTotalHoneyKg: number; // e.g. 42.5 (measured by hive sensors)
@@ -76,6 +132,8 @@ export interface HarvestRecord {
   beekeeperId: string;
   beekeeperName: string;
   location: string;
+  district?: string;
+  cluster?: string;
   status: 'Harvested' | 'Supplied';
 }
 
@@ -94,6 +152,8 @@ export interface HoneySupplyRecord {
   supplyDate: string; // "05 Sep 2026"
   honeyType: string;
   location: string;
+  district?: string;
+  cluster?: string;
   status: 'Available' | 'Assigned to Distributor Batch';
   distributorBatchId?: string; // "D001"
 }
@@ -122,6 +182,7 @@ export interface DistributorBatch {
   distributorName: string; // "Kongu Natural Honey Hub"
   status: 'Batch Created' | 'Quality Verified' | 'Dispatched to KVIC Hub';
   destination?: string;
+  cluster?: string;
   notes?: string;
 }
 
@@ -173,6 +234,8 @@ export interface BeeBoxRequest {
   boxType: string;
   reason: string;
   farmLocation: string;
+  district?: string;
+  cluster?: string;
   submittedDate: string;
   status: 'submitted' | 'under_review' | 'approved' | 'delivered';
   timeline: {
@@ -189,6 +252,7 @@ export interface BeekeeperProfile {
   location: string;
   district: string;
   state: string;
+  cluster?: string;
   kvicCenter: string;
   totalHives: number;
   healthyHives: number;

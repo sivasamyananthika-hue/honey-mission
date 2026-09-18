@@ -4,8 +4,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { BeekeeperBatch, HoneyCollection } from '../../types';
 import { Eye, CheckCircle2, Award, Radio } from 'lucide-react';
 
-export const BatchMonitoring: React.FC = () => {
-  const { batches, collections, hives } = useAppState();
+interface BatchMonitoringProps {
+  batches?: BeekeeperBatch[];
+}
+
+export const BatchMonitoring: React.FC<BatchMonitoringProps> = ({ batches: propBatches }) => {
+  const { batches: appBatches, collections, hives } = useAppState();
+  const batches = propBatches || appBatches;
   const { t } = useLanguage();
 
   const [selectedBatch, setSelectedBatch] = useState<BeekeeperBatch | null>(null);

@@ -309,8 +309,8 @@ export const createBottlesForBatch = async (
         agmark_grade: agmarkGrade,
         lab_tested_by: labTestedBy,
         hash_digest: hashDigest,
-        qr_generated: true,
-        qr_generated_at: nowIso,
+        qr_generated: false,
+        qr_generated_at: null,
         created_at: nowIso
       });
     }
@@ -356,7 +356,84 @@ export const createBottlesForBatch = async (
     return { success: true, createdBottles: created };
   } catch (err: any) {
     console.error('CREATE BOTTLES EXCEPTION:', err);
-    return { success: false, error: err?.message || 'Failed to create bottles' };
+    let errMsg = err?.message || 'Failed to create bottles';
+    if (errMsg === 'Failed to fetch' || err?.name === 'TypeError') {
+      errMsg = 'Failed to connect to Supabase (TypeError: Failed to fetch). Your Supabase project may be paused due to inactivity. Please visit your Supabase Dashboard (https://supabase.com/dashboard) to unpause your project and ensure the database is active.';
+    }
+    return { success: false, error: errMsg };
+  }
+};
+
+/**
+ * Batch-level QR Generation:
+ * Generates and activates unique QR codes for EVERY bottle belonging to a distributor batch.
+ * Updates both Supabase public.bottles and in-memory cache/listeners.
+ */
+export const generateBatchQrs = async (
+  distributorBatchId: string
+): Promise<{ success: boolean; updatedCount: number; error?: string }> => {
+  const cleanId = (distributorBatchId || '').trim();
+  if (!cleanId) return { success: false, updatedCount: 0, error: 'INVALID_BATCH_ID' };
+
+  console.log(`DISTRIBUTOR: Generating QR codes for all bottles in batch ${cleanId}`);
+  const nowIso = new Date().toISOString();
+  const formattedDate = new Date(nowIso).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+
+  const batchIds = [cleanId];
+  if (cleanId.startsWith('DB')) {
+    batchIds.push(cleanId.replace('DB', 'D'));
+  } else if (cleanId.startsWith('D')) {
+    batchIds.push(cleanId.replace('D', 'DB'));
+  }
+
+  // Update in-memory cache immediately so UI is instantly responsive
+  let localCount = 0;
+  cachedBottles = cachedBottles.map((b) => {
+    if (batchIds.includes(b.distributorBatchId)) {
+      localCount++;
+      return {
+        ...b,
+        qrGenerated: true,
+        qrGeneratedAt: formattedDate
+      };
+    }
+    return b;
+  });
+  notifyListeners(cachedBottles);
+
+  if (!supabase) {
+    return { success: true, updatedCount: localCount };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('bottles')
+      .update({
+        qr_generated: true,
+        qr_generated_at: nowIso
+      })
+      .in('distributor_batch_id', batchIds)
+      .select();
+
+    if (error) {
+      console.error('generateBatchQrs Supabase error:', error.message);
+      return { success: true, updatedCount: localCount, error: error.message };
+    }
+
+    if (data && data.length > 0) {
+      const fresh = await fetchAllBottles();
+      notifyListeners(fresh);
+      return { success: true, updatedCount: data.length };
+    }
+
+    return { success: true, updatedCount: localCount };
+  } catch (err: any) {
+    console.error('generateBatchQrs exception:', err);
+    return { success: true, updatedCount: localCount, error: err?.message };
   }
 };
 

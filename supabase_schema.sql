@@ -127,8 +127,8 @@ BEGIN
     COALESCE((item->>'agmark_grade')::TEXT, 'Certified Pure Multifloral Honey'),
     COALESCE((item->>'lab_tested_by')::TEXT, 'Central Quality Lab, Erode'),
     COALESCE((item->>'hash_digest')::TEXT, 'e8f3a91cb27e4d82'),
-    COALESCE((item->>'qr_generated')::BOOLEAN, true),
-    NOW(),
+    COALESCE((item->>'qr_generated')::BOOLEAN, false),
+    CASE WHEN (item->>'qr_generated')::BOOLEAN = true THEN NOW() ELSE NULL END,
     NOW()
   FROM jsonb_array_elements(new_bottles_json) AS item
   ON CONFLICT (bottle_id) DO NOTHING;
@@ -172,3 +172,76 @@ INSERT INTO public.bottles (
   ('B005', 'D002', '500 ml', 'Available', 420, 'BK002', 'HB-2024-002', '16.8%', '0.0%', '#10020042000128', 'Certified Pure Multifloral Honey', 'Central Quality Lab, Erode', 'f1c2b82ea57193dc', false),
   ('B006', 'D002', '1000 ml', 'Available', 780, 'BK002', 'HB-2024-002', '16.8%', '0.0%', '#10020042000128', 'Certified Pure Multifloral Honey', 'Central Quality Lab, Erode', 'f1c2b82ea57193dc', false)
 ON CONFLICT (bottle_id) DO NOTHING;
+
+-- ============================================================================
+-- 11. Honey Purity Tests Schema for Lab Incharge Quality Verification
+-- ============================================================================
+
+-- Create honey_purity_tests table
+CREATE TABLE IF NOT EXISTS public.honey_purity_tests (
+  id TEXT PRIMARY KEY,
+  sample_id TEXT NOT NULL UNIQUE,
+  batch_id TEXT NOT NULL,
+  tested_date TEXT NOT NULL,
+  moisture TEXT NOT NULL,
+  hmf TEXT NOT NULL,
+  sucrose TEXT NOT NULL,
+  adulteration TEXT NOT NULL CHECK (adulteration IN ('Not Detected', 'Detected')),
+  overall_status TEXT NOT NULL CHECK (overall_status IN ('PASS', 'FAIL')),
+  tested_by TEXT NOT NULL DEFAULT 'Central Quality Lab, Erode',
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Grant schema and table permissions
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public.honey_purity_tests TO anon, authenticated, service_role;
+
+-- Enable Row Level Security (RLS)
+ALTER TABLE public.honey_purity_tests ENABLE ROW LEVEL SECURITY;
+
+-- Policy: Public Read Access (QR traceability and Lab verification)
+DROP POLICY IF EXISTS "Public can view lab tests" ON public.honey_purity_tests;
+CREATE POLICY "Public can view lab tests" ON public.honey_purity_tests
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+-- Policy: Create Lab Tests
+DROP POLICY IF EXISTS "Allow create lab tests" ON public.honey_purity_tests;
+CREATE POLICY "Allow create lab tests" ON public.honey_purity_tests
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (overall_status IN ('PASS', 'FAIL'));
+
+-- Policy: Update Lab Tests
+DROP POLICY IF EXISTS "Allow update lab tests" ON public.honey_purity_tests;
+CREATE POLICY "Allow update lab tests" ON public.honey_purity_tests
+  FOR UPDATE
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (overall_status IN ('PASS', 'FAIL'));
+
+-- Enable Realtime Replication for public.honey_purity_tests
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables 
+    WHERE pubname = 'supabase_realtime' AND tablename = 'honey_purity_tests'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.honey_purity_tests;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END $$;
+
+-- Seed Initial Lab Tests for Batches D001 & D002
+INSERT INTO public.honey_purity_tests (
+  id, sample_id, batch_id, tested_date, moisture, hmf, sucrose, adulteration, overall_status, tested_by, notes
+) VALUES
+  ('TEST-001', 'HM-2026-00125', 'D001', '18-09-2026', '18.2%', '12.5 mg/kg', '3.2%', 'Not Detected', 'PASS', 'Central Quality Lab, Erode', 'Meets all Agmark Grade A & FSSAI standards. Nil C4 sugar detected.'),
+  ('TEST-002', 'HM-2026-00126', 'D002', '18-09-2026', '17.4%', '11.0 mg/kg', '2.8%', 'Not Detected', 'PASS', 'Central Quality Lab, Erode', 'Premium Nilgiri lot certified 100% natural.')
+ON CONFLICT (sample_id) DO NOTHING;
+

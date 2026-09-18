@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Globe, Bell, HelpCircle, Info, ChevronDown, Check, LogOut } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
-  const { role, setRole, notifications } = useAppState();
+  const { role, setRole, notifications, authSession, logout } = useAppState();
   const { currentLang, setLang, languages, t } = useLanguage();
   const [langOpen, setLangOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -19,7 +19,13 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Logo & Platform identity */}
           <div
-            onClick={() => setRole('landing')}
+            onClick={() => {
+              if (authSession) {
+                setRole(authSession.role);
+              } else {
+                setRole('login');
+              }
+            }}
             className="flex items-center gap-3 cursor-pointer group"
           >
             <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl border border-amber-300 shadow-inner group-hover:scale-105 transition-transform">
@@ -180,16 +186,54 @@ export const Navbar: React.FC = () => {
               <span>{t.about}</span>
             </button>
 
-            {/* Role indicator / Exit to landing */}
-            {role !== 'landing' && (
-              <button
-                onClick={() => setRole('landing')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
-                title={t.switchRole}
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t.switchRole}</span>
-              </button>
+            {/* Authenticated Staff User Status & Logout */}
+            {authSession ? (
+              <div className="flex items-center gap-2">
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold">
+                  <span>
+                    {authSession.role === 'lab'
+                      ? '🔬 Lab Incharge'
+                      : authSession.role === 'beekeeper'
+                      ? '🐝 Beekeeper'
+                      : authSession.role === 'distributor'
+                      ? '🚚 Distributor'
+                      : authSession.role === 'admin'
+                      ? '🏛️ Central Admin'
+                      : '🏢 KVIC Officer'}
+                  </span>
+                </div>
+                <button
+                  onClick={logout}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-full bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition-colors cursor-pointer"
+                  title="Log out from staff portal"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Guest / Public Navigation Controls */}
+                {role === 'customer' && (
+                  <button
+                    onClick={() => setRole('login')}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-xs transition-all cursor-pointer"
+                  >
+                    <span>Staff Login</span>
+                  </button>
+                )}
+
+                {role !== 'customer' && role !== 'login' && (
+                  <button
+                    onClick={() => setRole('login')}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
+                    title="Staff Login"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Back to Login</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

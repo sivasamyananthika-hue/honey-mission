@@ -2,7 +2,7 @@ import React from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { HoneycombBg, FloatingBeesBg } from '../common/HoneycombBg';
-import { ArrowRight, Sparkles, CheckCircle2, Truck, Users, Building } from 'lucide-react';
+import { ArrowRight, Sparkles, CheckCircle2, Truck, Users, Building, FlaskConical } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
   const { setRole, setActiveBottleId } = useAppState();
@@ -14,7 +14,7 @@ export const LandingPage: React.FC = () => {
       <FloatingBeesBg />
 
       {/* Hero Section */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-10 text-center">
+      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 text-center">
         {/* National Initiative Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/90 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold mb-6 shadow-xs">
           <span className="text-base">🇮🇳</span>
@@ -26,164 +26,231 @@ export const LandingPage: React.FC = () => {
           {t.tagline}
         </h1>
 
-        <p className="text-base sm:text-xl text-amber-900/90 font-medium max-w-2xl mx-auto mb-10 sm:mb-14 leading-relaxed">
+        <p className="text-base sm:text-xl text-amber-900/90 font-medium max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed">
           {t.subTagline}
         </p>
 
-        {/* FOUR LARGE SIGN-IN OPTIONS: Distributor, Beekeeper, KVIC, Customer */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 text-left">
+        {/* Guest Entry Banner (No Login Required - Flow B) */}
+        <div className="max-w-2xl mx-auto mb-10 sm:mb-14 bg-white/90 border-2 border-emerald-300 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+          <div className="text-left space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+              <span>🛍️</span>
+              <span>Public Customer Access</span>
+            </div>
+            <strong className="block text-base sm:text-lg font-bold text-stone-900 font-serif">
+              Continue as Guest / Explore as User
+            </strong>
+            <p className="text-xs text-stone-600">
+              Browse honey catalog, view 9-stage batch traceability & simulate bottle purchases with zero login required.
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              setActiveBottleId(null);
+              setRole('customer');
+            }}
+            className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shrink-0 flex items-center gap-2 shadow-md shadow-emerald-700/20 transition-all cursor-pointer"
+          >
+            <span>Explore as Guest</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* STAFF & CUSTOMER PORTALS: Lab Incharge, Beekeeper, Distributor, KVIC, Customer */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 text-left">
           
-          {/* OPTION 1: DISTRIBUTOR */}
-          <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-300 hover:border-emerald-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-            <div className="absolute top-4 right-4 bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {t.procurementAndDistribution}
+          {/* OPTION 1: LAB INCHARGE (NEW) */}
+          <div className="relative group bg-white rounded-3xl p-5 border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div className="absolute top-3.5 right-3.5 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+              Quality Lab
             </div>
             <div>
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
-                🚚
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                🔬
               </div>
-              <h2 className="text-xl font-bold text-stone-900 font-serif mb-2">
-                {t.roleDistributor}
+              <h2 className="text-lg font-bold text-amber-950 font-serif mb-1.5">
+                Lab Incharge
               </h2>
-              <p className="text-stone-600 text-sm leading-relaxed mb-6">
-                {t.roleDistributorDesc}
+              <p className="text-stone-600 text-xs leading-relaxed mb-4">
+                Conduct physicochemical purity testing on honey batches before bottling.
               </p>
 
-              <ul className="space-y-2 text-xs text-stone-700 mb-6">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{t.receiveSensorSupplies}</span>
+              <ul className="space-y-1.5 text-xs text-stone-700 mb-5">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Moisture & HMF analysis</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{t.groupDistributorBatches}</span>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>C4 sugar adulteration test</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{t.traceFullBreakdown}</span>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Issue PASS/FAIL stamp</span>
                 </li>
               </ul>
             </div>
 
             <button
-              onClick={() => setRole('distributor')}
-              className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-700/20 transition-all group-hover:gap-3 cursor-pointer"
+              onClick={() => setRole('login')}
+              className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
-              <span>{t.btnSignInDistributor}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Sign In as Lab</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* OPTION 2: BEEKEEPER (PRIMARY FOCUS) */}
-          <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-amber-400 hover:border-amber-600 shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col justify-between ring-2 ring-amber-400/20">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-600 to-amber-500 text-white text-[11px] font-extrabold px-3 py-0.5 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> {t.honeyProducer}
+          {/* OPTION 2: BEEKEEPER */}
+          <div className="relative group bg-white rounded-3xl p-5 border-2 border-amber-400 hover:border-amber-600 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between ring-2 ring-amber-400/20">
+            <div className="absolute top-3.5 right-3.5 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+              {t.honeyProducer}
             </div>
             <div>
-              <div className="w-16 h-16 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
+              <div className="w-14 h-14 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
                 🐝
               </div>
-              <h2 className="text-xl font-bold text-amber-950 font-serif mb-2">
+              <h2 className="text-lg font-bold text-amber-950 font-serif mb-1.5">
                 {t.roleBeekeeper}
               </h2>
-              <p className="text-stone-600 text-sm leading-relaxed mb-6">
+              <p className="text-stone-600 text-xs leading-relaxed mb-4">
                 {t.roleBeekeeperDesc}
               </p>
 
-              <ul className="space-y-2 text-xs text-stone-700 mb-6">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+              <ul className="space-y-1.5 text-xs text-stone-700 mb-5">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>{t.realtimeTelemetry}</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>{t.groupHivesHarvest}</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                   <span>{t.logSensorHarvest}</span>
                 </li>
               </ul>
             </div>
 
             <button
-              onClick={() => setRole('beekeeper')}
-              className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-600/30 transition-all group-hover:gap-3 cursor-pointer"
+              onClick={() => setRole('login')}
+              className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
               <span>{t.btnSignInBeekeeper}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* OPTION 3: KVIC OFFICER */}
-          <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-stone-300 hover:border-amber-700 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-            <div className="absolute top-4 right-4 bg-stone-100 text-stone-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              {t.governmentTag}
+          {/* OPTION 3: DISTRIBUTOR */}
+          <div className="relative group bg-white rounded-3xl p-5 border-2 border-emerald-300 hover:border-emerald-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div className="absolute top-3.5 right-3.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+              {t.procurementAndDistribution}
             </div>
             <div>
-              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
-                🏢
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                🚚
               </div>
-              <h2 className="text-xl font-bold text-stone-900 font-serif mb-2">
-                {t.roleKvic}
+              <h2 className="text-lg font-bold text-stone-900 font-serif mb-1.5">
+                {t.roleDistributor}
               </h2>
-              <p className="text-stone-600 text-sm leading-relaxed mb-6">
-                {t.roleKvicDesc}
+              <p className="text-stone-600 text-xs leading-relaxed mb-4">
+                {t.roleDistributorDesc}
               </p>
 
-              <ul className="space-y-2 text-xs text-stone-700 mb-6">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-800 shrink-0" />
-                  <span>{t.reviewApproveGrants}</span>
+              <ul className="space-y-1.5 text-xs text-stone-700 mb-5">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{t.receiveSensorSupplies}</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-800 shrink-0" />
-                  <span>{t.monitorDistrictHives}</span>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{t.groupDistributorBatches}</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-800 shrink-0" />
-                  <span>{t.inspectBlockchainLedger}</span>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Convert to Bottles</span>
                 </li>
               </ul>
             </div>
 
             <button
-              onClick={() => setRole('kvic')}
-              className="w-full py-3.5 px-4 rounded-xl bg-amber-900 hover:bg-amber-950 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-950/20 transition-all group-hover:gap-3 cursor-pointer"
+              onClick={() => setRole('login')}
+              className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
-              <span>{t.btnSignInKvic}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{t.btnSignInDistributor}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* OPTION 4: RETAIL CUSTOMER (QR SCANNER & LIFE OF HONEY) */}
-          <div className="relative group bg-white rounded-3xl p-6 sm:p-7 border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
-            <div className="absolute top-4 right-4 bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+          {/* OPTION 4: KVIC OFFICER */}
+          <div className="relative group bg-white rounded-3xl p-5 border-2 border-stone-300 hover:border-amber-700 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div className="absolute top-3.5 right-3.5 bg-stone-100 text-stone-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+              {t.governmentTag}
+            </div>
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                🏢
+              </div>
+              <h2 className="text-lg font-bold text-stone-900 font-serif mb-1.5">
+                {t.roleKvic}
+              </h2>
+              <p className="text-stone-600 text-xs leading-relaxed mb-4">
+                {t.roleKvicDesc}
+              </p>
+
+              <ul className="space-y-1.5 text-xs text-stone-700 mb-5">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                  <span>{t.reviewApproveGrants}</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                  <span>{t.monitorDistrictHives}</span>
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+                  <span>National Purity Ledger</span>
+                </li>
+              </ul>
+            </div>
+
+            <button
+              onClick={() => setRole('login')}
+              className="w-full py-2.5 px-3 rounded-xl bg-amber-900 hover:bg-amber-950 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+            >
+              <span>{t.btnSignInKvic}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* OPTION 5: RETAIL CUSTOMER & QR SCANNER */}
+          <div className="relative group bg-white rounded-3xl p-5 border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div className="absolute top-3.5 right-3.5 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
               {t.scanQr}
             </div>
             <div>
-              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-3xl mb-5 group-hover:scale-110 transition-transform">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
                 🛍️
               </div>
-              <h2 className="text-xl font-bold text-stone-900 font-serif mb-2">
+              <h2 className="text-lg font-bold text-stone-900 font-serif mb-1.5">
                 {t.roleCustomer}
               </h2>
-              <p className="text-stone-600 text-sm leading-relaxed mb-6">
+              <p className="text-stone-600 text-xs leading-relaxed mb-4">
                 {t.roleCustomerDesc}
               </p>
 
-              <ul className="space-y-2 text-xs text-stone-700 mb-6">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
-                  <span>{t.scanQr}</span>
+              <ul className="space-y-1.5 text-xs text-stone-700 mb-5">
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>{t.scanQr} (No login)</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                   <span>{t.lifeOfHoney}</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
-                  <span>{t.verifiedPureHoney}</span>
+                <li className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>Simulate Purchase</span>
                 </li>
               </ul>
             </div>
@@ -193,10 +260,10 @@ export const LandingPage: React.FC = () => {
                 setActiveBottleId(null);
                 setRole('customer');
               }}
-              className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-600/20 transition-all group-hover:gap-3 cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-amber-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
               <span>{t.scanQr}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 

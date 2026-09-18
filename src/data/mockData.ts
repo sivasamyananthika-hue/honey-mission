@@ -8,7 +8,8 @@ import {
   BeeBoxRequest,
   BeekeeperProfile,
   Notification,
-  Bottle
+  Bottle,
+  HoneyPurityTest
 } from '../types';
 
 export const INITIAL_HIVES: Hive[] = [
@@ -185,6 +186,92 @@ export const INITIAL_HIVES: Hive[] = [
     lastSensorUpdate: '30 mins ago',
     batchId: 'B002'
   },
+  {
+    id: 'H013',
+    hiveNumber: 'Hive H013',
+    status: 'healthy',
+    location: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    lastInspection: '03 Sep 2026',
+    colonyType: 'Apis cerana indica',
+    note: 'Active foraging in turmeric flower fields',
+    hiveWeightKg: 41.2,
+    sensorStatus: 'Connected',
+    temperatureC: 34.0,
+    humidityPercent: 62,
+    lastSensorUpdate: '6 mins ago',
+    batchId: 'B003'
+  },
+  {
+    id: 'H014',
+    hiveNumber: 'Hive H014',
+    status: 'healthy',
+    location: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    lastInspection: '02 Sep 2026',
+    colonyType: 'Apis cerana indica',
+    hiveWeightKg: 39.5,
+    sensorStatus: 'Connected',
+    temperatureC: 34.3,
+    humidityPercent: 63,
+    lastSensorUpdate: '10 mins ago',
+    batchId: 'B003'
+  },
+  {
+    id: 'H015',
+    hiveNumber: 'Hive H015',
+    status: 'healthy',
+    location: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    lastInspection: '01 Sep 2026',
+    colonyType: 'Apis cerana indica',
+    hiveWeightKg: 38.0,
+    sensorStatus: 'Connected',
+    temperatureC: 33.9,
+    humidityPercent: 65,
+    lastSensorUpdate: '15 mins ago',
+    batchId: 'B003'
+  },
+  {
+    id: 'H016',
+    hiveNumber: 'Hive H016',
+    status: 'healthy',
+    location: 'Farm D, Sathyamangalam, Erode, Tamil Nadu',
+    lastInspection: '04 Sep 2026',
+    colonyType: 'Apis mellifera',
+    note: 'Western Ghats forest belt flora intake',
+    hiveWeightKg: 43.0,
+    sensorStatus: 'Connected',
+    temperatureC: 33.8,
+    humidityPercent: 61,
+    lastSensorUpdate: '8 mins ago',
+    batchId: 'B004'
+  },
+  {
+    id: 'H017',
+    hiveNumber: 'Hive H017',
+    status: 'healthy',
+    location: 'Farm D, Sathyamangalam, Erode, Tamil Nadu',
+    lastInspection: '03 Sep 2026',
+    colonyType: 'Apis mellifera',
+    hiveWeightKg: 40.8,
+    sensorStatus: 'Connected',
+    temperatureC: 34.1,
+    humidityPercent: 64,
+    lastSensorUpdate: '12 mins ago',
+    batchId: 'B004'
+  },
+  {
+    id: 'H018',
+    hiveNumber: 'Hive H018',
+    status: 'healthy',
+    location: 'Farm D, Sathyamangalam, Erode, Tamil Nadu',
+    lastInspection: '02 Sep 2026',
+    colonyType: 'Apis cerana indica',
+    hiveWeightKg: 39.0,
+    sensorStatus: 'Connected',
+    temperatureC: 34.0,
+    humidityPercent: 66,
+    lastSensorUpdate: '18 mins ago',
+    batchId: 'B004'
+  }
 ];
 
 export const INITIAL_BATCHES: BeekeeperBatch[] = [
@@ -193,6 +280,7 @@ export const INITIAL_BATCHES: BeekeeperBatch[] = [
     name: 'Summer Batch 01',
     hiveIds: ['H001', 'H002', 'H003', 'H004', 'H005', 'H006'],
     location: 'Farm A, Pollachi Road, Coimbatore',
+    cluster: 'Kongu Flora Cluster',
     creationDate: '15 Aug 2026',
     notes: '6 active hives in flowering sunflower zone. High nectar intake.',
     sensorTotalHoneyKg: 42.5,
@@ -204,11 +292,36 @@ export const INITIAL_BATCHES: BeekeeperBatch[] = [
     name: 'Orchard Blossom 02',
     hiveIds: ['H007', 'H008', 'H009', 'H010', 'H011', 'H012'],
     location: 'Farm B, Thondamuthur, Coimbatore',
+    cluster: 'Kongu Flora Cluster',
     creationDate: '22 Aug 2026',
     notes: '6 hives in mixed tamarind & coconut grove. 3 hives under observation.',
     sensorTotalHoneyKg: 38.0,
     sensorStatus: 'Connected',
     harvestStatus: 'Pending Harvest'
+  },
+  {
+    id: 'B003',
+    name: 'Erode Turmeric-Wildflower Batch',
+    hiveIds: ['H013', 'H014', 'H015'],
+    location: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    cluster: 'Erode Honey Cluster',
+    creationDate: '28 Aug 2026',
+    notes: 'Bhavani river basin turmeric and neem blossoms.',
+    sensorTotalHoneyKg: 36.5,
+    sensorStatus: 'Connected',
+    harvestStatus: 'Harvested'
+  },
+  {
+    id: 'B004',
+    name: 'Sathyamangalam Forest Reserve',
+    hiveIds: ['H016', 'H017', 'H018'],
+    location: 'Farm D, Sathyamangalam, Erode, Tamil Nadu',
+    cluster: 'Erode Honey Cluster',
+    creationDate: '30 Aug 2026',
+    notes: 'Pure organic Western Ghats forest canopy honey.',
+    sensorTotalHoneyKg: 40.0,
+    sensorStatus: 'Connected',
+    harvestStatus: 'Harvested'
   }
 ];
 
@@ -238,6 +351,36 @@ export const INITIAL_HARVESTS: HarvestRecord[] = [
     beekeeperName: 'Ramesh (Ravi Kumar)',
     location: 'Farm B, Thondamuthur, Coimbatore',
     status: 'Harvested'
+  },
+  {
+    id: 'HR-2026-003',
+    batchId: 'B003',
+    batchName: 'Erode Turmeric-Wildflower Batch',
+    hiveIds: ['H013', 'H014', 'H015'],
+    harvestDate: '05 Sep 2026',
+    honeyType: 'Turmeric-Wildflower Honey',
+    sensorHoneyKg: 36.5,
+    beekeeperId: 'BK-005',
+    beekeeperName: 'Selvaraj Muthusamy',
+    location: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    status: 'Supplied'
+  },
+  {
+    id: 'HR-2026-004',
+    batchId: 'B004',
+    batchName: 'Sathyamangalam Forest Reserve',
+    hiveIds: ['H016', 'H017', 'H018'],
+    harvestDate: '06 Sep 2026',
+    honeyType: 'Organic Forest Honey',
+    sensorHoneyKg: 40.0,
+    beekeeperId: 'BK-007',
+    beekeeperName: 'Lakshmi Devi',
+    location: 'Farm D, Sathyamangalam, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    status: 'Supplied'
   }
 ];
 
@@ -341,6 +484,44 @@ export const INITIAL_SUPPLIES: HoneySupplyRecord[] = [
     honeyType: 'Eucalyptus Honey',
     location: 'Nilgiris Foothills, Tamil Nadu',
     status: 'Available'
+  },
+  {
+    id: 'SUP009',
+    harvestRecordId: 'HR-2026-003',
+    sourceBatchId: 'B003',
+    sourceBatchName: 'Erode Turmeric-Wildflower Batch',
+    sourceHiveIds: ['H013', 'H014', 'H015'],
+    beekeeperId: 'BK-005',
+    beekeeperName: 'Selvaraj Muthusamy',
+    availableHarvestKg: 36.5,
+    honeySentKg: 33.5,
+    wasteProducedKg: 2.0,
+    supplyDate: '06 Sep 2026',
+    honeyType: 'Turmeric-Wildflower Honey',
+    location: 'Bhavani, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    status: 'Assigned to Distributor Batch',
+    distributorBatchId: 'D003'
+  },
+  {
+    id: 'SUP010',
+    harvestRecordId: 'HR-2026-004',
+    sourceBatchId: 'B004',
+    sourceBatchName: 'Sathyamangalam Forest Reserve',
+    sourceHiveIds: ['H016', 'H017', 'H018'],
+    beekeeperId: 'BK-007',
+    beekeeperName: 'Lakshmi Devi',
+    availableHarvestKg: 40.0,
+    honeySentKg: 30.0,
+    wasteProducedKg: 1.5,
+    supplyDate: '06 Sep 2026',
+    honeyType: 'Organic Forest Honey',
+    location: 'Sathyamangalam, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    status: 'Assigned to Distributor Batch',
+    distributorBatchId: 'D003'
   }
 ];
 
@@ -432,6 +613,45 @@ export const INITIAL_DISTRIBUTOR_BATCHES: DistributorBatch[] = [
     status: 'Quality Verified',
     destination: 'Khadi India Mega Store, Chennai',
     notes: 'Grade A Certified by Agmark Lab #TN-04.'
+  },
+  {
+    id: 'D003',
+    name: 'Distributor Batch D003 - Erode Organic Turmeric Blend',
+    supplyIds: ['SUP009', 'SUP010'],
+    supplies: [
+      {
+        supplyId: 'SUP009',
+        beekeeperId: 'BK-005',
+        beekeeperName: 'Selvaraj Muthusamy',
+        sourceBatchId: 'B003',
+        honeyKg: 33.5,
+        wasteKg: 2.0,
+        sourceHiveIds: ['H013', 'H014', 'H015'],
+        location: 'Bhavani, Erode, Tamil Nadu',
+        honeyType: 'Turmeric-Wildflower Honey'
+      },
+      {
+        supplyId: 'SUP010',
+        beekeeperId: 'BK-007',
+        beekeeperName: 'Lakshmi Devi',
+        sourceBatchId: 'B004',
+        honeyKg: 30.0,
+        wasteKg: 1.5,
+        sourceHiveIds: ['H016', 'H017', 'H018'],
+        location: 'Sathyamangalam, Erode, Tamil Nadu',
+        honeyType: 'Organic Forest Honey'
+      }
+    ],
+    totalHoneyKg: 63.5,
+    totalWasteKg: 3.5,
+    beekeepersCount: 2,
+    creationDate: '06 Sep 2026',
+    distributorId: 'DIST-01',
+    distributorName: 'Kongu Natural Honey Hub',
+    status: 'Batch Created',
+    cluster: 'Erode Honey Cluster',
+    destination: 'KVIC District Quality Lab, Bhavani Road, Erode',
+    notes: 'Pure organic turmeric and forest honey blend from Bhavani basin.'
   }
 ];
 
@@ -461,6 +681,8 @@ export const INITIAL_BOX_REQUESTS: BeeBoxRequest[] = [
     boxType: 'Standard Bee Box (Langstroth 10-frame)',
     reason: 'Apiary expansion for autumn flower blossom bloom',
     farmLocation: 'Farm A, Pollachi Road, Coimbatore',
+    district: 'Coimbatore',
+    cluster: 'Kongu Flora Cluster',
     submittedDate: '04 Sep 2026',
     status: 'under_review',
     timeline: [
@@ -478,6 +700,8 @@ export const INITIAL_BOX_REQUESTS: BeeBoxRequest[] = [
     boxType: 'Standard Bee Box (Langstroth 10-frame)',
     reason: 'Replacing older weathered timber boxes',
     farmLocation: 'Farm B, Thondamuthur, Coimbatore',
+    district: 'Coimbatore',
+    cluster: 'Kongu Flora Cluster',
     submittedDate: '12 Jul 2026',
     status: 'delivered',
     timeline: [
@@ -495,6 +719,8 @@ export const INITIAL_BOX_REQUESTS: BeeBoxRequest[] = [
     boxType: 'ISI Type A 8-frame Bee Box',
     reason: 'Initial setup colony expansion',
     farmLocation: 'Farm A, Pollachi Road, Coimbatore',
+    district: 'Coimbatore',
+    cluster: 'Kongu Flora Cluster',
     submittedDate: '05 May 2026',
     status: 'delivered',
     timeline: [
@@ -502,6 +728,44 @@ export const INITIAL_BOX_REQUESTS: BeeBoxRequest[] = [
       { step: 'Under Review', date: '06 May 2026', done: true },
       { step: 'Approved', date: '08 May 2026', done: true },
       { step: 'Delivered', date: '12 May 2026', done: true },
+    ]
+  },
+  {
+    id: 'BOX-2026-0021',
+    beekeeperId: 'BK-005',
+    beekeeperName: 'Selvaraj Muthusamy',
+    boxesCount: 4,
+    boxType: 'Standard Bee Box (Langstroth 10-frame)',
+    reason: 'Apiary expansion in Bhavani river basin turmeric zones',
+    farmLocation: 'Farm C, Bhavani, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    submittedDate: '06 Sep 2026',
+    status: 'under_review',
+    timeline: [
+      { step: 'Request Submitted', date: '06 Sep 2026', done: true },
+      { step: 'Under Review', date: '07 Sep 2026', done: true },
+      { step: 'Approved', date: 'Pending KVIC Officer Review', done: false },
+      { step: 'Delivered', date: 'Awaiting dispatch', done: false },
+    ]
+  },
+  {
+    id: 'BOX-2026-0022',
+    beekeeperId: 'BK-006',
+    beekeeperName: 'Thangavelu K.',
+    boxesCount: 2,
+    boxType: 'ISI Type A 8-frame Bee Box',
+    reason: 'Establishment of secondary apiary unit in Perundurai',
+    farmLocation: 'Perundurai, Erode, Tamil Nadu',
+    district: 'Erode',
+    cluster: 'Erode Honey Cluster',
+    submittedDate: '01 Sep 2026',
+    status: 'delivered',
+    timeline: [
+      { step: 'Request Submitted', date: '01 Sep 2026', done: true },
+      { step: 'Under Review', date: '02 Sep 2026', done: true },
+      { step: 'Approved', date: '04 Sep 2026', done: true },
+      { step: 'Delivered', date: '08 Sep 2026', done: true },
     ]
   }
 ];
@@ -514,6 +778,7 @@ export const INITIAL_BEEKEEPERS: BeekeeperProfile[] = [
     location: 'Coimbatore',
     district: 'Coimbatore',
     state: 'Tamil Nadu',
+    cluster: 'Kongu Flora Cluster',
     kvicCenter: 'KVIC Regional Office, Coimbatore',
     totalHives: 12,
     healthyHives: 9,
@@ -530,6 +795,7 @@ export const INITIAL_BEEKEEPERS: BeekeeperProfile[] = [
     location: 'Madurai',
     district: 'Madurai',
     state: 'Tamil Nadu',
+    cluster: 'Madurai Apiary Cluster',
     kvicCenter: 'KVIC Sub-Station, Madurai',
     totalHives: 16,
     healthyHives: 15,
@@ -546,6 +812,7 @@ export const INITIAL_BEEKEEPERS: BeekeeperProfile[] = [
     location: 'Salem',
     district: 'Salem',
     state: 'Tamil Nadu',
+    cluster: 'Shevaroy Hills Cluster',
     kvicCenter: 'KVIC Hub, Salem',
     totalHives: 8,
     healthyHives: 7,
@@ -562,12 +829,64 @@ export const INITIAL_BEEKEEPERS: BeekeeperProfile[] = [
     location: 'Kotagiri',
     district: 'Nilgiris',
     state: 'Tamil Nadu',
+    cluster: 'Nilgiri Biosphere Cluster',
     kvicCenter: 'KVIC Hill Tribe Apiary Center, Ooty',
     totalHives: 22,
     healthyHives: 20,
     needsAttentionHives: 2,
     totalHoneyHarvestedKg: 180,
     activeSince: 'June 2022',
+    avatar: '👩‍🌾',
+    status: 'Active'
+  },
+  {
+    id: 'BK-005',
+    name: 'Selvaraj Muthusamy',
+    phone: '+91 94433 45210',
+    location: 'Bhavani, Erode',
+    district: 'Erode',
+    state: 'Tamil Nadu',
+    cluster: 'Erode Honey Cluster',
+    kvicCenter: 'KVIC Sub-Station, Bhavani',
+    totalHives: 18,
+    healthyHives: 16,
+    needsAttentionHives: 2,
+    totalHoneyHarvestedKg: 145,
+    activeSince: 'February 2023',
+    avatar: '👨‍🌾',
+    status: 'Active'
+  },
+  {
+    id: 'BK-006',
+    name: 'Thangavelu K.',
+    phone: '+91 98422 66319',
+    location: 'Perundurai, Erode',
+    district: 'Erode',
+    state: 'Tamil Nadu',
+    cluster: 'Erode Honey Cluster',
+    kvicCenter: 'KVIC Apiary Center, Erode',
+    totalHives: 14,
+    healthyHives: 13,
+    needsAttentionHives: 1,
+    totalHoneyHarvestedKg: 110,
+    activeSince: 'August 2023',
+    avatar: '👨‍🌾',
+    status: 'Active'
+  },
+  {
+    id: 'BK-007',
+    name: 'Lakshmi Devi',
+    phone: '+91 97891 22940',
+    location: 'Sathyamangalam, Erode',
+    district: 'Erode',
+    state: 'Tamil Nadu',
+    cluster: 'Erode Honey Cluster',
+    kvicCenter: 'KVIC Forest Honey Center, Sathyamangalam',
+    totalHives: 20,
+    healthyHives: 19,
+    needsAttentionHives: 1,
+    totalHoneyHarvestedKg: 165,
+    activeSince: 'November 2022',
     avatar: '👩‍🌾',
     status: 'Active'
   }
@@ -656,5 +975,106 @@ export const INITIAL_BOTTLES: Bottle[] = [
     status: 'Available',
     qrGenerated: false,
     price: 780
+  },
+  {
+    id: 'B007',
+    distributorBatchId: 'D003',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: true,
+    qrGeneratedAt: '06 Sep 2026',
+    price: 380,
+    beekeeperId: 'BK-005'
+  },
+  {
+    id: 'B008',
+    distributorBatchId: 'D003',
+    size: '500 ml',
+    status: 'Available',
+    qrGenerated: false,
+    price: 380,
+    beekeeperId: 'BK-005'
+  },
+  {
+    id: 'B009',
+    distributorBatchId: 'D003',
+    size: '250 ml',
+    status: 'Sold',
+    qrGenerated: true,
+    qrGeneratedAt: '06 Sep 2026',
+    soldAt: '12 Sep 2026',
+    price: 200,
+    beekeeperId: 'BK-007'
+  },
+  {
+    id: 'B010',
+    distributorBatchId: 'D003',
+    size: '1000 ml',
+    status: 'Sold',
+    qrGenerated: true,
+    qrGeneratedAt: '06 Sep 2026',
+    soldAt: '15 Sep 2026',
+    price: 720,
+    beekeeperId: 'BK-007'
   }
 ];
+
+export const INITIAL_LAB_TESTS: HoneyPurityTest[] = [
+  {
+    id: 'TEST-001',
+    sampleId: 'HM-2026-00125',
+    batchId: 'D001',
+    testedDate: '18-09-2026',
+    moisture: '18.2%',
+    hmf: '12.5 mg/kg',
+    sucrose: '3.2%',
+    adulteration: 'Not Detected',
+    overallStatus: 'PASS',
+    testedBy: 'Central Quality Lab, Erode',
+    notes: 'Meets all Agmark Grade A & FSSAI standards. Nil C4 sugar detected.',
+    createdAt: '2026-09-18T05:30:00.000Z'
+  },
+  {
+    id: 'TEST-002',
+    sampleId: 'HM-2026-00126',
+    batchId: 'D002',
+    testedDate: '18-09-2026',
+    moisture: '17.4%',
+    hmf: '11.0 mg/kg',
+    sucrose: '2.8%',
+    adulteration: 'Not Detected',
+    overallStatus: 'PASS',
+    testedBy: 'Central Quality Lab, Erode',
+    notes: 'Premium Nilgiri lot certified 100% natural pure honey.',
+    createdAt: '2026-09-18T06:00:00.000Z'
+  },
+  {
+    id: 'TEST-003',
+    sampleId: 'HM-2026-00127',
+    batchId: 'D003',
+    testedDate: '18-09-2026',
+    moisture: '17.8%',
+    hmf: '13.2 mg/kg',
+    sucrose: '3.0%',
+    adulteration: 'Not Detected',
+    overallStatus: 'PASS',
+    testedBy: 'KVIC District Quality Lab, Bhavani Road, Erode',
+    notes: 'Certified pure Erode turmeric flower honey. Meets Agmark Special Grade.',
+    createdAt: '2026-09-18T07:00:00.000Z'
+  },
+  {
+    id: 'TEST-004',
+    sampleId: 'HM-2026-00128',
+    batchId: 'D001',
+    testedDate: '17-09-2026',
+    moisture: '23.4%',
+    hmf: '85.0 mg/kg',
+    sucrose: '8.5%',
+    adulteration: 'Detected',
+    overallStatus: 'FAIL',
+    testedBy: 'Central Quality Lab, Erode',
+    notes: 'Failed moisture (>20%) and adulteration purity screening. Batch quarantined.',
+    createdAt: '2026-09-17T11:20:00.000Z'
+  }
+];
+

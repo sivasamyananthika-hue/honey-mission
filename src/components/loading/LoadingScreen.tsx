@@ -25,7 +25,7 @@ export const LoadingScreen: React.FC = () => {
       if (urlParams?.get('bottle')) {
         setRole('customer');
       } else {
-        setRole('landing');
+        setRole('login');
       }
     }, 3800);
 

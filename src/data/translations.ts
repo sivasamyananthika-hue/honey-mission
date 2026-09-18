@@ -889,7 +889,7 @@ export const EN: TranslationStrings = {
   availableHoneyInBatch: "Available Honey in Batch",
   alreadyBottled: "Already Bottled",
   exceedsAvailableHoney: "Quantity exceeds available honey volume in this batch!",
-  createBottlesAction: "Create Bottles & Generate QRs",
+  createBottlesAction: "Generate Bottles",
 };
 
 export const TA: TranslationStrings = {
@@ -1327,7 +1327,7 @@ export const TA: TranslationStrings = {
   availableHoneyInBatch: "தொகுதியில் கிடைக்கும் தேன்",
   alreadyBottled: "ஏற்கனவே அடைக்கப்பட்டவை",
   exceedsAvailableHoney: "அளவு இந்தத் தொகுதியில் கிடைக்கும் தேனின் அளவை விட அதிகமாக உள்ளது!",
-  createBottlesAction: "பாட்டில்களை உருவாக்கி QR குறியீடுகளை உருவாக்கவும்",
+  createBottlesAction: "பாட்டில்களை உருவாக்கவும் (Generate Bottles)",
 };
 
 export const HI: TranslationStrings = {
@@ -1765,7 +1765,7 @@ export const HI: TranslationStrings = {
   availableHoneyInBatch: "बैच में उपलब्ध शहद",
   alreadyBottled: "पहले से पैक की गई",
   exceedsAvailableHoney: "मात्रा इस बैच में उपलब्ध शहद की मात्रा से अधिक है!",
-  createBottlesAction: "बोतलें बनाएं और क्यूआर कोड जनरेट करें",
+  createBottlesAction: "बोतलें बनाएं (Generate Bottles)",
 };
 
 export const TE: TranslationStrings = {
@@ -2203,7 +2203,7 @@ export const TE: TranslationStrings = {
   availableHoneyInBatch: "బ్యాచ్‌లో అందుబాటులో ఉన్న తేనె",
   alreadyBottled: "ఇప్పటికే ప్యాక్ చేయబడింది",
   exceedsAvailableHoney: "పరిమాణం ఈ బ్యాచ్‌లోని అందుబాటులో ఉన్న తేనె పరిమాణాన్ని మించిపోయింది!",
-  createBottlesAction: "బాటిల్స్ సృష్టించి QR కోడ్‌లను రూపొందించండి",
+  createBottlesAction: "బాటిల్స్ రూపొందించండి (Generate Bottles)",
 };
 
 export const KN: TranslationStrings = {
@@ -2641,7 +2641,7 @@ export const KN: TranslationStrings = {
   availableHoneyInBatch: "ಬ್ಯಾಚ್‌ನಲ್ಲಿ ಲಭ್ಯವಿರುವ ಜೇನುತುಪ್ಪ",
   alreadyBottled: "ಈಗಾಗಲೇ ಬಾಟಲಿ ಮಾಡಲಾಗಿದೆ",
   exceedsAvailableHoney: "ಪ್ರಮಾಣವು ಈ ಬ್ಯಾಚ್‌ನಲ್ಲಿ ಲಭ್ಯವಿರುವ ಜೇನುತುಪ್ಪದ ಪ್ರಮಾಣಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿದೆ!",
-  createBottlesAction: "ಬಾಟಲಿಗಳನ್ನು ರಚಿಸಿ ಮತ್ತು QR ಕೋಡ್‌ಗಳನ್ನು ರಚಿಸಿ",
+  createBottlesAction: "ಬಾಟಲಿಗಳನ್ನು ರಚಿಸಿ (Generate Bottles)",
 };
 
 export const ML: TranslationStrings = {
@@ -3079,7 +3079,7 @@ export const ML: TranslationStrings = {
   availableHoneyInBatch: "ബാച്ചിൽ ലഭ്യമായ തേൻ",
   alreadyBottled: "ഇതിനകം ബോട്ടിലാക്കിയത്",
   exceedsAvailableHoney: "ഈ ബാച്ചിൽ ലഭ്യമായ തേനിന്റെ അളവിനേക്കാൾ കൂടുതലാണ് അളവ്!",
-  createBottlesAction: "ബോട്ടിലുകൾ സൃഷ്‌ടിച്ച് ക്യുആർ കോഡുകൾ ജനറേറ്റ് ചെയ്യുക",
+  createBottlesAction: "ബോട്ടിലുകൾ നിർമ്മിക്കുക (Generate Bottles)",
 };
 
 export const BN: TranslationStrings = {
@@ -3517,7 +3517,7 @@ export const BN: TranslationStrings = {
   availableHoneyInBatch: "ব্যাচে উপলব্ধ মধু",
   alreadyBottled: "ইতিমধ্যে বোতলজাত",
   exceedsAvailableHoney: "পরিমাণ এই ব্যাচে উপলব্ধ মধুর পরিমাণ অতিক্রম করেছে!",
-  createBottlesAction: "বোতল তৈরি করুন এবং কিউআর তৈরি করুন",
+  createBottlesAction: "বোতল তৈরি করুন (Generate Bottles)",
 };
 
 export const MR: TranslationStrings = {
@@ -3955,7 +3955,7 @@ export const MR: TranslationStrings = {
   availableHoneyInBatch: "बॅचमध्ये उपलब्ध मध",
   alreadyBottled: "आधीच बाटलीबंद",
   exceedsAvailableHoney: "प्रमाण या बॅचमधील उपलब्ध मधाच्या प्रमाणापेक्षा जास्त आहे!",
-  createBottlesAction: "बाटल्या तयार करा आणि QR तयार करा",
+  createBottlesAction: "बाटल्या तयार करा (Generate Bottles)",
 };
 
 export const GU: TranslationStrings = {
@@ -4393,7 +4393,7 @@ export const GU: TranslationStrings = {
   availableHoneyInBatch: "બેચમાં ઉપલબ્ધ મધ",
   alreadyBottled: "પહેલેથી જ બોટલ્ડ",
   exceedsAvailableHoney: "જથ્થો આ બેચમાં ઉપલબ્ધ મધના જથ્થા કરતાં વધી ગયો છે!",
-  createBottlesAction: "બોટલો બનાવો અને QR જનરેટ કરો",
+  createBottlesAction: "બોટલો બનાવો (Generate Bottles)",
 };
 
 export const PA: TranslationStrings = {
@@ -4831,7 +4831,7 @@ export const PA: TranslationStrings = {
   availableHoneyInBatch: "ਬੈਚ ਵਿੱਚ ਉਪਲਬਧ ਸ਼ਹਿਦ",
   alreadyBottled: "ਪਹਿਲਾਂ ਹੀ ਬੋਤਲਾਂ ਵਿੱਚ ਪਾਇਆ",
   exceedsAvailableHoney: "ਮਾਤਰਾ ਇਸ ਬੈਚ ਵਿੱਚ ਉਪਲਬਧ ਸ਼ਹਿਦ ਦੀ ਮਾਤਰਾ ਤੋਂ ਵੱਧ ਹੈ!",
-  createBottlesAction: "ਬੋਤਲਾਂ ਬਣਾਓ ਅਤੇ QR ਤਿਆਰ ਕਰੋ",
+  createBottlesAction: "ਬੋਤਲਾਂ ਬਣਾਓ (Generate Bottles)",
 };
 
 export const OR: TranslationStrings = {
@@ -5269,7 +5269,7 @@ export const OR: TranslationStrings = {
   availableHoneyInBatch: "ବ୍ୟାଚ୍ ରେ ଉପଲବ୍ଧ ମହୁ",
   alreadyBottled: "ପୂର୍ବରୁ ବୋତଲରେ ଭରା",
   exceedsAvailableHoney: "ଏହି ବ୍ୟାଚ୍‌ରେ ଥିବା ଉପଲବ୍ଧ ମହୁ ପରିମାଣଠାରୁ ଅଧିକ!",
-  createBottlesAction: "ବୋତଲ ତିଆରି କରନ୍ତୁ ଏବଂ QR ପ୍ରସ୍ତୁତ କରନ୍ତୁ",
+  createBottlesAction: "ବୋତଲ ତିଆରି କରନ୍ତୁ (Generate Bottles)",
 };
 
 export const AS: TranslationStrings = {
@@ -5707,7 +5707,7 @@ export const AS: TranslationStrings = {
   availableHoneyInBatch: "বেচত উপলব্ধ মৌ",
   alreadyBottled: "ইতিমধ্যে বটলত ভৰোৱা",
   exceedsAvailableHoney: "পৰিমাণ এই বেচত উপলব্ধ মৌৰ পৰিমাণতকৈ অধিক!",
-  createBottlesAction: "বটল তৈয়াৰ কৰক আৰু QR সৃষ্টি কৰক",
+  createBottlesAction: "বটল সৃষ্টি কৰক (Generate Bottles)",
 };
 
 export const UR: TranslationStrings = {
@@ -6145,7 +6145,7 @@ export const UR: TranslationStrings = {
   availableHoneyInBatch: "بیچ میں دستیاب شہد",
   alreadyBottled: "پہلے سے بوتل بند",
   exceedsAvailableHoney: "مقدار اس بیچ میں دستیاب شہد سے زیادہ ہے!",
-  createBottlesAction: "بوتلیں بنائیں اور کیو آر جنریٹ کریں",
+  createBottlesAction: "بوتلیں بنائیں (Generate Bottles)",
 };
 
 export const TRANSLATIONS: Record<string, TranslationStrings> = {

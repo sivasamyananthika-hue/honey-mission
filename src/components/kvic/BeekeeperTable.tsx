@@ -4,8 +4,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { BeekeeperProfile } from '../../types';
 import { User, MapPin, Phone, ShieldCheck, Eye } from 'lucide-react';
 
-export const BeekeeperTable: React.FC = () => {
-  const { beekeepers, selectedBeekeeper, setSelectedBeekeeper } = useAppState();
+interface BeekeeperTableProps {
+  beekeepers?: BeekeeperProfile[];
+}
+
+export const BeekeeperTable: React.FC<BeekeeperTableProps> = ({ beekeepers: propBeekeepers }) => {
+  const { beekeepers: appBeekeepers, selectedBeekeeper, setSelectedBeekeeper } = useAppState();
+  const beekeepers = propBeekeepers || appBeekeepers;
   const { t } = useLanguage();
 
   return (
