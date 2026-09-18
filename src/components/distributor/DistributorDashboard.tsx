@@ -3468,58 +3468,14 @@ export const DistributorDashboard: React.FC = () => {
 
               {/* SUCCESS RESULT SCREEN */}
               {convertedBottlesResult ? (
-                <div className="space-y-4 py-2 animate-in fade-in zoom-in-95 duration-200">
-                  <div className="text-center space-y-2 p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300">
+                <div className="space-y-4 py-4 animate-in fade-in zoom-in-95 duration-200">
+                  <div className="text-center space-y-3 p-8 rounded-2xl bg-emerald-50 border-2 border-emerald-300">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center text-3xl mx-auto shadow-inner">
                       ✓
                     </div>
                     <h4 className="text-xl font-bold text-emerald-950 font-serif">
-                      ✓ Bottles successfully generated.
+                      Bottles successfully generated.
                     </h4>
-                    <p className="text-xs text-stone-600 max-w-md mx-auto">
-                      Assigned unique sequential IDs ({convertedBottlesResult[0]?.id} - {convertedBottlesResult[convertedBottlesResult.length - 1]?.id}), linked to Batch <strong className="font-mono text-emerald-900">#{selectedBatchForConvert.id}</strong>, with status <span className="font-bold text-emerald-700">AVAILABLE</span>. QR codes are not yet generated — generate QR codes for this batch anytime in the dedicated <strong>Generate QR</strong> section.
-                    </p>
-                  </div>
-
-                  {/* Created Bottles List */}
-                  <div className="space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-stone-500 block">
-                      Generated Bottles ({convertedBottlesResult.length}):
-                    </span>
-                    <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
-                      {convertedBottlesResult.map((b) => (
-                        <div
-                          key={b.id}
-                          className="p-3 bg-white rounded-xl border border-stone-200 flex items-center justify-between shadow-2xs"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-xl">🍾</span>
-                            <div>
-                              <div className="flex items-center gap-1.5">
-                                <strong className="font-mono text-sm font-extrabold text-amber-950">
-                                  {b.id}
-                                </strong>
-                                <span className="text-xs font-bold text-stone-500">
-                                  ({b.size})
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-stone-400">
-                                Batch: <strong className="font-mono text-stone-600">{b.distributorBatchId}</strong> • ₹{b.price}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              ✓ {b.status}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-stone-100 text-stone-600 border border-stone-300">
-                              QR Pending
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
                   </div>
 
                   {/* Post-Conversion Actions */}
@@ -3785,7 +3741,7 @@ export const DistributorDashboard: React.FC = () => {
                       ) : (
                         <>
                           <Sparkles className="w-4 h-4 text-amber-950" />
-                          <span>{t.createBottlesAction} ({convertQuantity})</span>
+                          <span>Generate Bottles</span>
                         </>
                       )}
                     </button>

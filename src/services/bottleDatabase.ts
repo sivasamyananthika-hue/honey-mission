@@ -332,6 +332,15 @@ export const createBottlesForBatch = async (
       return { success: true, createdBottles: created };
     }
 
+    if (rpcRes.error) {
+      console.warn('⚠️ [HoneyChain Supabase] convert_batch_to_bottles RPC returned error:', {
+        message: rpcRes.error.message,
+        details: rpcRes.error.details,
+        hint: rpcRes.error.hint,
+        code: rpcRes.error.code
+      });
+    }
+
     // Direct SQL insert fallback
     const { data, error } = await supabase
       .from('bottles')
@@ -339,14 +348,13 @@ export const createBottlesForBatch = async (
       .select();
 
     if (error) {
-      console.error('CREATE BOTTLES INSERT ERROR:', error);
-      if (error.message.includes('row-level security')) {
-        return {
-          success: false,
-          error: 'Row Level Security policy required in Supabase. Please run the updated supabase_schema.sql in your Supabase SQL Editor.'
-        };
-      }
-      return { success: false, error: error.message };
+      console.error('❌ [HoneyChain Supabase] direct INSERT bottles error:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      });
+      return { success: false, error: 'Bottle generation failed. Please try again.' };
     }
 
     console.log('CONVERT BOTTLES INSERT SUCCESS:', data?.length);
@@ -355,7 +363,13 @@ export const createBottlesForBatch = async (
     const created = (data || []).map(rowToBottle);
     return { success: true, createdBottles: created };
   } catch (err: any) {
-    console.error('CREATE BOTTLES EXCEPTION:', err);
+    console.error('❌ [HoneyChain Supabase Error] createBottlesForBatch exception:', {
+      name: err?.name,
+      message: err?.message,
+      cause: err?.cause,
+      stack: err?.stack,
+      supabaseUrl: getSupabaseConnectionStatus().url
+    });
     return { success: false, error: 'Bottle generation failed. Please try again.' };
   }
 };
