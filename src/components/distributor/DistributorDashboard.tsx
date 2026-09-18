@@ -183,10 +183,11 @@ export const DistributorDashboard: React.FC = () => {
           origin: { y: 0.6 }
         });
       } else {
-        setConvertError(res.error || 'Failed to create bottles in database. Please check Supabase connection.');
+        setConvertError(res.error || 'Bottle generation failed. Please try again.');
       }
     } catch (err: any) {
-      setConvertError(err?.message || 'An unexpected error occurred during conversion.');
+      console.error('CONVERT BOTTLES ERROR:', err);
+      setConvertError('Bottle generation failed. Please try again.');
     } finally {
       setIsConverting(false);
     }
@@ -3470,10 +3471,10 @@ export const DistributorDashboard: React.FC = () => {
                 <div className="space-y-4 py-2 animate-in fade-in zoom-in-95 duration-200">
                   <div className="text-center space-y-2 p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300">
                     <div className="w-14 h-14 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center text-3xl mx-auto shadow-inner">
-                      🎉
+                      ✓
                     </div>
                     <h4 className="text-xl font-bold text-emerald-950 font-serif">
-                      {convertedBottlesResult.length} {t.bottles} Created Successfully!
+                      ✓ Bottles successfully generated.
                     </h4>
                     <p className="text-xs text-stone-600 max-w-md mx-auto">
                       Assigned unique sequential IDs ({convertedBottlesResult[0]?.id} - {convertedBottlesResult[convertedBottlesResult.length - 1]?.id}), linked to Batch <strong className="font-mono text-emerald-900">#{selectedBatchForConvert.id}</strong>, with status <span className="font-bold text-emerald-700">AVAILABLE</span>. QR codes are not yet generated — generate QR codes for this batch anytime in the dedicated <strong>Generate QR</strong> section.

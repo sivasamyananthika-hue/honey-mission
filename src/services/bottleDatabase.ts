@@ -356,11 +356,7 @@ export const createBottlesForBatch = async (
     return { success: true, createdBottles: created };
   } catch (err: any) {
     console.error('CREATE BOTTLES EXCEPTION:', err);
-    let errMsg = err?.message || 'Failed to create bottles';
-    if (errMsg === 'Failed to fetch' || err?.name === 'TypeError') {
-      errMsg = 'Failed to connect to Supabase (TypeError: Failed to fetch). Your Supabase project may be paused due to inactivity. Please visit your Supabase Dashboard (https://supabase.com/dashboard) to unpause your project and ensure the database is active.';
-    }
-    return { success: false, error: errMsg };
+    return { success: false, error: 'Bottle generation failed. Please try again.' };
   }
 };
 
